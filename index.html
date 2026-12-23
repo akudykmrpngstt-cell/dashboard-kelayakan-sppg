@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kelayakan Operasional SPPG — Satgas Percepatan MBG</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    .app-bg-modern {
+      background-color: #eef3f8;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(16, 185, 129, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(30, 58, 138, 0.09), transparent 38%),
+        radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+    }
+    .card-instansi-hero { background: linear-gradient(120deg, #ffffff 0%, #f8fafc 58%, #ecfdf5 100%); }
+    .kpi-blue { background: linear-gradient(180deg, #eff6ff 0%, #ffffff 70%); }
+    .kpi-emerald { background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 70%); }
+    .kpi-amber { background: linear-gradient(180deg, #fffbeb 0%, #ffffff 70%); }
+    .kpi-teal { background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 70%); }
+    .print-only { display: none; }
+
+    @media print {
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      body { background: #ffffff !important; background-image: none !important; color: #000000 !important; }
+      .card-instansi-hero, .kpi-blue, .kpi-emerald, .kpi-amber, .kpi-teal { background: #ffffff !important; }
+      .print-card { border: 1px solid #1e293b !important; box-shadow: none !important; background: #ffffff !important; }
+    }
+  </style>
+</head>
+<body class="app-bg-modern text-slate-800 min-h-screen antialiased selection:bg-emerald-200 selection:text-slate-900">
+
+  <!-- ==================== LANDING SCREEN ==================== -->
+  <section id="view-landing" class="min-h-screen flex flex-col justify-between bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 text-white relative overflow-hidden">
+    <div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: radial-gradient(#94a3b8 1px, transparent 1px); background-size: 24px 24px;"></div>
+
+    <header class="no-print relative z-10 max-w-6xl w-full mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4 border-b border-white/10">
+      <div class="flex items-center gap-2.5 text-xs">
+        <span id="api-status-badge" class="px-3 py-1 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/30 font-medium">API: Menunggu koneksi</span>
+        <button onclick="openApiModal()" class="px-3.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 font-medium transition cursor-pointer">Atur URL API</button>
+      </div>
+      <div class="flex items-center gap-3 text-right">
+        <div>
+          <p class="text-[10px] uppercase tracking-widest text-emerald-300 font-semibold leading-tight">PEMERINTAH DAERAH</p>
+          <p class="text-xs sm:text-sm font-bold text-white tracking-tight leading-tight">KABUPATEN PURWAKARTA</p>
+        </div>
+        <img src="logo-purwakarta.png" alt="Logo Pemda Purwakarta" onerror="this.style.opacity='0.2'" class="w-10 h-10 rounded-xl bg-white/95 p-1 object-contain shadow-md shrink-0" />
+      </div>
+    </header>
+
+    <main class="relative z-10 max-w-5xl w-full mx-auto px-6 py-12 text-center">
+      <p class="text-xs sm:text-sm font-bold uppercase tracking-[0.22em] text-emerald-300 mb-3">SATGAS PERCEPATAN MBG</p>
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-8">
+        Sistem Pemantauan &amp; Penilaian<br class="hidden sm:block" /> Kelayakan Operasional SPPG
+      </h1>
+      <div class="flex flex-wrap items-center justify-center gap-4 mb-12">
+        <button onclick="enterApp('dashboard')" class="px-7 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm sm:text-base shadow-lg shadow-emerald-500/25 transition cursor-pointer">
+          Masuk ke Dashboard →
+        </button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-left">
+        <div class="p-5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
+          <div class="text-xs font-semibold text-emerald-300 mb-1">01 • DASHBOARD</div>
+          <div class="font-bold text-base mb-1">Ringkasan &amp; Sebaran Grade</div>
+          <p class="text-xs text-slate-300">Pantau SPPG dinilai, rata-rata skor, komposisi Grade A/B/C, dan Perlu Tindak Lanjut.</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
+          <div class="text-xs font-semibold text-sky-300 mb-1">02 • DATA SPPG</div>
+          <div class="font-bold text-base mb-1">Master Data &amp; Import Massal</div>
+          <p class="text-xs text-slate-300">Import Excel/Spreadsheet atau input manual, bebas diedit kapan saja.</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
+          <div class="text-xs font-semibold text-amber-300 mb-1">03 • INPUT INDIKATOR</div>
+          <div class="font-bold text-base mb-1">14 Indikator Monev SPPG</div>
+          <p class="text-xs text-slate-300">Sub-form lengkap sesuai Monev, skor otomatis, riwayat revisi, dan cetak PDF BGN.</p>
+        </div>
+        <div class="p-5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
+          <div class="text-xs font-semibold text-purple-300 mb-1">04 • LAPORAN CETAK</div>
+          <div class="font-bold text-base mb-1">Rekapan &amp; Analisis Cetak</div>
+          <p class="text-xs text-slate-300">Rekap multi-SPPG, export Excel/CSV, dan ruang tanda tangan.</p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="relative z-10 max-w-6xl w-full mx-auto px-6 py-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+      <span>Kelayakan Operasional SPPG • Monev Scoring v4</span>
+      <span>Frontend Vercel + Google Apps Script + Google Sheets</span>
+    </footer>
+  </section>
+
+  <!-- ==================== MAIN APP ==================== -->
+  <div id="view-app" class="hidden min-h-screen flex flex-col">
+    <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <button onclick="backToLanding()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition cursor-pointer">
+          ← Beranda
+        </button>
+
+        <nav class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button data-nav="dashboard" onclick="switchMenu('dashboard')" class="nav-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">1. Dashboard</button>
+          <button data-nav="master" onclick="switchMenu('master')" class="nav-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">2. Data SPPG</button>
+          <button data-nav="input" onclick="switchMenu('input')" class="nav-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">3. Input Indikator</button>
+          <button data-nav="report" onclick="switchMenu('report')" class="nav-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">4. Laporan Cetak</button>
+        </nav>
+
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2">
+            <button onclick="syncAllData()" id="btn-sync" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-900 hover:bg-blue-100 border border-blue-200 transition cursor-pointer">↻ Sinkronkan</button>
+            <button onclick="openApiModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition cursor-pointer">API</button>
+          </div>
+          <div class="hidden sm:flex items-center gap-2.5 pl-3 border-l border-slate-200 text-right">
+            <div>
+              <p class="text-[9px] uppercase tracking-wider text-slate-500 font-bold leading-tight">PEMERINTAH DAERAH</p>
+              <p class="text-[11px] font-extrabold text-blue-950 tracking-tight leading-tight">KABUPATEN PURWAKARTA</p>
+            </div>
+            <img src="logo-purwakarta.png" alt="Logo Pemda Purwakarta" onerror="this.style.opacity='0.2'" class="w-9 h-9 rounded-lg bg-slate-50 p-1 object-contain border border-slate-200 shrink-0" />
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div id="toast-bar" class="no-print hidden max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4">
+      <div id="toast-inner" class="px-4 py-3 rounded-xl text-sm font-medium border flex items-center justify-between gap-3"></div>
+    </div>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <!-- MENU 1: DASHBOARD -->
+      <section id="menu-dashboard" class="space-y-6">
+        <div class="no-print card-instansi-hero rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-700">Ringkasan Eksekutif</div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Dashboard Kelayakan Operasional SPPG</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Pantau capaian terkini berdasarkan data master dan penilaian versi terbaru tiap SPPG.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="dash-filter-jenis" onchange="renderDashboard()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="">Semua Mitra/Yayasan</option>
+              <option value="BGN">BGN</option>
+              <option value="Mitra">Mitra</option>
+              <option value="Yayasan">Yayasan</option>
+            </select>
+            <select id="dash-filter-grade" onchange="renderDashboard()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="">Semua Grade</option>
+              <option value="A">Grade A (≥ 85%)</option>
+              <option value="B">Grade B (70–84,9%)</option>
+              <option value="C">Grade C (&lt; 70%)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="kpi-blue rounded-2xl p-5 border border-slate-200/80 border-l-4 border-l-blue-900 shadow-sm">
+            <div class="text-xs font-semibold text-slate-500 uppercase">SPPG Terdaftar / Dinilai</div>
+            <div id="kpi-assessed" class="text-3xl font-extrabold text-slate-900 mt-2">0 / 0</div>
+            <div id="kpi-assessed-pct" class="text-xs text-blue-900 font-medium mt-1">0.0% SPPG sudah dinilai</div>
+          </div>
+          <div class="kpi-emerald rounded-2xl p-5 border border-slate-200/80 border-l-4 border-l-emerald-600 shadow-sm">
+            <div class="text-xs font-semibold text-slate-500 uppercase">Rata-rata Skor Kelayakan</div>
+            <div id="kpi-avg-score" class="text-3xl font-extrabold text-slate-900 mt-2">0.0%</div>
+            <div class="text-xs text-slate-500 mt-1">Skala bobot Monev v4 (0–100%)</div>
+          </div>
+          <div class="kpi-amber rounded-2xl p-5 border border-slate-200/80 border-l-4 border-l-amber-500 shadow-sm">
+            <div class="text-xs font-semibold text-slate-500 uppercase">Sebaran Grade (A / B / C)</div>
+            <div class="flex items-center gap-2 mt-2">
+              <span id="kpi-grade-a" class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-sm">A: 0</span>
+              <span id="kpi-grade-b" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-bold text-sm">B: 0</span>
+              <span id="kpi-grade-c" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-bold text-sm">C: 0</span>
+            </div>
+            <div class="text-xs text-slate-500 mt-2">A: Layak • B: Perbaikan • C: Tidak Layak</div>
+          </div>
+          <div class="kpi-teal rounded-2xl p-5 border border-slate-200/80 border-l-4 border-l-teal-600 shadow-sm">
+            <div class="text-xs font-semibold text-slate-500 uppercase">Total Sasaran PM (Porsi/Hari)</div>
+            <div id="kpi-total-pm" class="text-3xl font-extrabold text-slate-900 mt-2">0</div>
+            <div id="kpi-pm-assessed" class="text-xs text-slate-500 mt-1">0 porsi pada SPPG dinilai</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+            <h3 class="font-bold text-slate-900 text-sm uppercase tracking-wider">Rata-rata per Kelompok Bobot</h3>
+            <div id="group-bars" class="space-y-4"></div>
+          </div>
+          <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-900 text-sm uppercase tracking-wider">Rata-rata Skor per Indikator (01–14)</h3>
+              <span class="text-xs text-slate-500">SPPG yang sudah dinilai</span>
+            </div>
+            <div id="indicator-bars" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900 text-base">Daftar Prioritas Tindak Lanjut &amp; Rekap SPPG</h3>
+              <p class="text-xs text-slate-500">Klik "Buka / Nilai" untuk langsung masuk ke form 14 indikator SPPG tersebut.</p>
+            </div>
+            <input id="dash-search" oninput="renderDashboard()" type="text" placeholder="Cari nama SPPG, ID, atau kecamatan..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm w-full sm:w-72" />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                  <th class="py-3 px-3">ID SPPG</th>
+                  <th class="py-3 px-3">Nama SPPG</th>
+                  <th class="py-3 px-3">Jenis</th>
+                  <th class="py-3 px-3">Kecamatan</th>
+                  <th class="py-3 px-3 text-right">PM/Hari</th>
+                  <th class="py-3 px-3 text-right">Skor</th>
+                  <th class="py-3 px-3 text-center">Grade</th>
+                  <th class="py-3 px-3">Status</th>
+                  <th class="py-3 px-3 text-center">Versi</th>
+                  <th class="py-3 px-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="dash-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- MENU 2: DATA MASTER SPPG -->
+      <section id="menu-master" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-blue-900">Basis Data Induk</div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Data Master SPPG</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Import massal file Excel/Spreadsheet atau input manual.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="downloadMasterTemplate()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold cursor-pointer">↓ Template Excel/CSV</button>
+            <label class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold cursor-pointer shadow-sm">
+              ↑ Import Excel / Spreadsheet
+              <input id="master-file-input" type="file" accept=".xlsx,.xls,.csv" onchange="handleMasterImport(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-slate-900">DATA SPPG</h3>
+            <button onclick="resetMasterForm()" class="text-xs text-slate-500 hover:text-slate-800 underline cursor-pointer">Reset Form</button>
+          </div>
+          <form onsubmit="saveMasterManual(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">ID SPPG (8 Karakter) *</label><input id="m-id" required minlength="8" maxlength="8" pattern="[A-Za-z0-9]{8}" title="8 karakter kombinasi huruf dan angka" placeholder="SPPG3214" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm uppercase" /></div>
+            <div class="lg:col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1">Nama SPPG *</label><input id="m-nama" required placeholder="SPPG Purwakarta 01" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Nama Mitra/Yayasan *</label><input id="m-jenis" required placeholder="Contoh: Yayasan Cahaya Negeri" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Kab / Kota</label><input id="m-kab" placeholder="Kab. Purwakarta" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Kecamatan</label><input id="m-kec" placeholder="Purwakarta" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Desa / Kelurahan</label><input id="m-desa" placeholder="Nagri Kidul" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah PM (Porsi/Hari)</label><input id="m-pm" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Luas Tanah (m²)</label><input id="m-lt" type="number" min="0" step="0.1" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Luas Bangunan (m²)</label><input id="m-lb" type="number" min="0" step="0.1" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Nama Kepala SPPG</label><input id="m-kepala" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Kontak</label><input id="m-kontak" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div class="sm:col-span-2 lg:col-span-3"><label class="block text-xs font-semibold text-slate-600 mb-1">Alamat Lengkap</label><input id="m-alamat" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div class="flex items-end"><button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-blue-950 hover:bg-blue-900 text-white font-semibold text-sm cursor-pointer">Simpan Data SPPG</button></div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="font-bold text-slate-900">Daftar SPPG Terdaftar (<span id="master-count">0</span>)</h3>
+            <input id="master-search" oninput="renderMasterTable()" type="text" placeholder="Cari ID, nama SPPG, atau kecamatan..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm w-full sm:w-72" />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                  <th class="py-3 px-3 text-center w-12">No</th>
+                  <th class="py-3 px-3">ID SPPG</th>
+                  <th class="py-3 px-3">Nama SPPG</th>
+                  <th class="py-3 px-3">Nama Mitra/Yayasan</th>
+                  <th class="py-3 px-3">Kecamatan</th>
+                  <th class="py-3 px-3">Desa/Kel.</th>
+                  <th class="py-3 px-3 text-right">PM/Hari</th>
+                  <th class="py-3 px-3 text-right">Luas T/B (m²)</th>
+                  <th class="py-3 px-3">Kepala SPPG</th>
+                  <th class="py-3 px-3">Status Terakhir</th>
+                  <th class="py-3 px-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="master-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- MENU 3: INPUT & REVISI 14 INDIKATOR -->
+      <section id="menu-input" class="hidden space-y-6">
+        <div class="no-print bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-emerald-700">Penilaian &amp; Revisi</div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Input 14 Indikator Monev SPPG</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Pilih SPPG dari master. Jika sudah pernah dinilai, data tampil mode baca; klik <b>Edit</b> untuk menyimpan revisi baru.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="form-mode-badge" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800">Mode Input Baru</span>
+              <button id="btn-edit-record" onclick="enableEditMode()" class="hidden px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm cursor-pointer">Edit</button>
+              <button id="btn-save-record" onclick="saveAssessment()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm cursor-pointer">Simpan</button>
+              <button onclick="printBgnForm()" class="px-4 py-2 rounded-xl bg-blue-950 hover:bg-blue-900 text-white font-bold text-sm cursor-pointer">Cetak Laporan (PDF)</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+            <div class="md:col-span-2 relative" id="sppg-combobox-wrap">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih / Cari SPPG *</label>
+              <input type="hidden" id="inp-sppg-select" />
+              <div class="relative flex items-center">
+                <input id="inp-sppg-search" type="text" autocomplete="off"
+                  placeholder="Ketik ID SPPG, Nama SPPG, atau Kecamatan..."
+                  onfocus="openSppgDropdown()"
+                  oninput="filterSppgDropdown()"
+                  onkeydown="if(event.key==='Escape'){closeSppgDropdown(true);}"
+                  class="w-full pl-3.5 pr-16 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900" />
+                <div class="absolute right-2 flex items-center gap-1">
+                  <button type="button" onclick="clearSppgSearch()" title="Hapus pencarian" class="p-1 text-slate-400 hover:text-slate-700 text-sm font-bold cursor-pointer">&times;</button>
+                  <button type="button" onclick="toggleSppgDropdown()" title="Tampilkan daftar SPPG" class="p-1 text-slate-400 hover:text-slate-700 text-xs cursor-pointer">▼</button>
+                </div>
+              </div>
+              <div id="inp-sppg-dropdown" class="hidden absolute z-40 left-0 right-0 mt-1.5 max-h-72 overflow-y-auto rounded-xl bg-white border border-slate-200 shadow-xl divide-y divide-slate-100"></div>
+            </div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Penilaian *</label><input id="inp-tanggal" type="date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Nama Penilai / Verifikator *</label><input id="inp-verifikator" placeholder="Nama petugas Satgas" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Instansi / Unsur</label><input id="inp-instansi" placeholder="Dinkes / Satgas MBG Kab." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Alasan Revisi (wajib jika Edit)</label><input id="inp-alasan" placeholder="Otomatis terisi saat simpan, bisa disesuaikan" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+          </div>
+          <div id="sppg-identity-strip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs"></div>
+        </div>
+
+        <div class="no-print grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div class="kpi-blue bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm"><div class="text-xs text-slate-500">Total Skor</div><div id="live-total-score" class="text-2xl font-extrabold text-blue-950 mt-1">0.0%</div></div>
+          <div class="kpi-emerald bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm"><div class="text-xs text-slate-500">Grade Otomatis</div><div id="live-grade" class="text-2xl font-extrabold text-slate-900 mt-1">-</div></div>
+          <div class="kpi-amber bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm col-span-2"><div class="text-xs text-slate-500">Status &amp; Rekomendasi</div><div id="live-status" class="text-sm font-bold text-slate-800 mt-1">Belum dihitung</div></div>
+        </div>
+
+        <div id="indicators-container" class="no-print space-y-4"></div>
+
+        <div class="no-print bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+          <h3 class="font-bold text-slate-900">Catatan Verifikator &amp; Rekomendasi Tindak Lanjut</h3>
+          <textarea id="inp-catatan" rows="3" placeholder="Ringkasan temuan lapangan, tenggat perbaikan, atau catatan koordinasi..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+        </div>
+
+        <div class="no-print bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-3">
+          <div class="flex items-center justify-between"><h3 class="font-bold text-slate-900">Riwayat Revisi Penilaian SPPG Ini</h3><span id="history-count" class="text-xs text-slate-500">0 versi</span></div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                  <th class="py-2.5 px-3">Versi</th><th class="py-2.5 px-3">Tanggal</th><th class="py-2.5 px-3">Verifikator</th><th class="py-2.5 px-3 text-right">Skor</th><th class="py-2.5 px-3 text-center">Grade</th><th class="py-2.5 px-3">Alasan Revisi</th><th class="py-2.5 px-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="print-bgn-area" class="print-only space-y-4"></div>
+      </section>
+
+      <!-- MENU 4: LAPORAN CETAK -->
+      <section id="menu-report" class="hidden space-y-6">
+        <div class="no-print bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-blue-900">Rekapitulasi &amp; Analisis</div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Laporan Cetak &amp; Rekap Multi-SPPG</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Cetak rekapitulasi resmi beserta ruang tanda tangan.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="rep-filter-grade" onchange="renderReport()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="">Semua Grade</option><option value="A">Grade A</option><option value="B">Grade B</option><option value="C">Grade C</option>
+            </select>
+            <button onclick="exportReportCsv()" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-sm font-semibold cursor-pointer">↓ Export Excel/CSV</button>
+            <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-blue-950 hover:bg-blue-900 text-white text-sm font-semibold cursor-pointer">Cetak Rekap (PDF)</button>
+          </div>
+        </div>
+        <div id="print-report-area" class="print-card bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-6"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL API -->
+  <div id="api-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900">Konfigurasi URL Google Apps Script</h3>
+        <button onclick="closeApiModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">Tempelkan URL Web App Google Apps Script (<code class="bg-slate-100 px-1.5 py-0.5 rounded">/exec</code>).</p>
+      <input id="api-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+      <div id="api-test-result" class="text-xs rounded-xl p-3 bg-slate-50 text-slate-600 hidden"></div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="testApiConnection()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold hover:bg-slate-50 cursor-pointer">Tes Koneksi</button>
+        <button onclick="saveApiUrl()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold cursor-pointer">Simpan &amp; Sinkronkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Opsional: config.js dari build Vercel (diabaikan jika tidak ada) -->
+  <script src="config.js" onerror="/* config.js opsional */"></script>
+  <script>
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwSuhwVmoWjiBhV_tyHtQ3uMBwDmX7aR16JaFjPfiVsAL3lpic3d9OsOP_pXjxqdzc/exec';
+    const STORAGE_KEY_API = 'SPPG_REV4_API_URL';
+
+    const INDICATORS = [
+      { code: '01_Legalitas', no: '01', name: 'Legalitas Dokumen', bobot: 12, group: 'sdm' },
+      { code: '02_Staff', no: '02', name: 'Staff di SPPG', bobot: 5, group: 'sdm' },
+      { code: '03_Chef', no: '03', name: 'Chef', bobot: 6, group: 'sdm' },
+      { code: '04_Air_Minum', no: '04', name: 'Sumber Air Minum', bobot: 7, group: 'pangan' },
+      { code: '05_Air_Masak', no: '05', name: 'Sumber Air Masak', bobot: 9, group: 'pangan' },
+      { code: '06_Rantai_Dingin', no: '06', name: 'Rantai Dingin (Chiller & Freezer)', bobot: 11, group: 'pangan' },
+      { code: '07_Kompor', no: '07', name: 'Kompor', bobot: 4, group: 'pangan' },
+      { code: '08_Sanitasi', no: '08', name: 'Sanitasi Dasar', bobot: 12, group: 'pangan' },
+      { code: '09_APAR', no: '09', name: 'APAR (Alat Pemadam Api Ringan)', bobot: 5, group: 'lahan' },
+      { code: '10_Label_Ompreng', no: '10', name: 'Label Kemasan Ompreng', bobot: 3, group: 'pangan' },
+      { code: '11_Luasan_SPPG', no: '11', name: 'Jenis & Luasan SPPG', bobot: 7, group: 'lahan' },
+      { code: '12_Gudang', no: '12', name: 'Gudang Kering & Basah', bobot: 8, group: 'pangan' },
+      { code: '13_Video_Alur', no: '13', name: 'Video Alur Produksi', bobot: 8, group: 'pangan' },
+      { code: '14_CCTV', no: '14', name: 'CCTV Pengawasan Dapur', bobot: 3, group: 'lahan' }
+    ];
+
+    const GROUPS = [
+      { key: 'pangan', label: 'Keamanan Pangan', max: 65, color: 'bg-emerald-600' },
+      { key: 'sdm', label: 'Legalitas & SDM', max: 23, color: 'bg-blue-900' },
+      { key: 'lahan', label: 'Lahan & Keselamatan Kerja', max: 12, color: 'bg-amber-500' }
+    ];
+
+    const state = { master: [], assessments: [], currentMenu: 'dashboard', activeRecord: null, isEditing: false, apiConnected: false };
+
+    function getApiUrl() { return (localStorage.getItem(STORAGE_KEY_API) || DEFAULT_API_URL || '').trim(); }
+    function setApiUrl(u) { localStorage.setItem(STORAGE_KEY_API, (u || '').trim()); }
+
+    (function initQueryApi() {
+      try {
+        const qpApi = new URLSearchParams(window.location.search).get('api');
+        if (qpApi && /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(qpApi.trim())) {
+          setApiUrl(qpApi.trim());
+        }
+      } catch (e) {}
+    })();
+
+    function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+    function calcGrade(score) {
+      const s = Number(score) || 0;
+      if (s >= 85) return { grade: 'A', label: 'Layak Operasional', badge: 'bg-emerald-100 text-emerald-800' };
+      if (s >= 70) return { grade: 'B', label: 'Layak dgn Catatan (Perlu Tindak Lanjut)', badge: 'bg-amber-100 text-amber-800' };
+      return { grade: 'C', label: 'Perlu Tindak Lanjut / Belum Layak', badge: 'bg-rose-100 text-rose-800' };
+    }
+
+    function showToast(msg, type = 'info') {
+      const bar = document.getElementById('toast-bar'), inner = document.getElementById('toast-inner');
+      const styles = { info:'bg-blue-50 text-blue-900 border-blue-200', success:'bg-emerald-50 text-emerald-900 border-emerald-200', error:'bg-rose-50 text-rose-900 border-rose-200', warn:'bg-amber-50 text-amber-900 border-amber-200' };
+      inner.className = `px-4 py-3 rounded-xl text-sm font-medium border flex items-center justify-between gap-3 ${styles[type] || styles.info}`;
+      inner.innerHTML = `<span>${escapeHtml(msg)}</span><button onclick="document.getElementById('toast-bar').classList.add('hidden')" class="font-bold cursor-pointer">&times;</button>`;
+      bar.classList.remove('hidden');
+    }
+
+    function enterApp(menu = 'dashboard') {
+      document.getElementById('view-landing').classList.add('hidden');
+      document.getElementById('view-app').classList.remove('hidden');
+      switchMenu(menu);
+      if (!state.apiConnected && getApiUrl()) syncAllData();
+    }
+    function backToLanding() { document.getElementById('view-app').classList.add('hidden'); document.getElementById('view-landing').classList.remove('hidden'); }
+
+    function switchMenu(menu) {
+      state.currentMenu = menu;
+      ['dashboard', 'master', 'input', 'report'].forEach(m => document.getElementById(`menu-${m}`).classList.toggle('hidden', m !== menu));
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === menu;
+        btn.className = `nav-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${active ? 'bg-blue-950 text-white shadow-xs' : 'text-slate-600 hover:bg-white hover:text-slate-900'}`;
+      });
+      if (menu === 'dashboard') renderDashboard();
+      if (menu === 'master') renderMasterTable();
+      if (menu === 'input') populateInputSppgDropdown();
+      if (menu === 'report') renderReport();
+    }
+
+    function openApiModal() { document.getElementById('api-url-input').value = getApiUrl(); document.getElementById('api-test-result').classList.add('hidden'); document.getElementById('api-modal').classList.remove('hidden'); }
+    function closeApiModal() { document.getElementById('api-modal').classList.add('hidden'); }
+    function updateApiBadge(connected, text) {
+      state.apiConnected = connected;
+      const badge = document.getElementById('api-status-badge');
+      if (badge) {
+        badge.textContent = text || (connected ? 'API: Terhubung' : 'API: Menunggu koneksi');
+        badge.className = connected ? 'px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 font-semibold' : 'px-3 py-1 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/30 font-medium';
+      }
+    }
+    function isApiOk(data) {
+      return Boolean(data && (data.ok === true || data.status === 'ok'));
+    }
+    async function apiGet(action) {
+      const url = getApiUrl(); if (!url) throw new Error('URL API belum diatur.');
+      const res = await fetch(`${url}?action=${encodeURIComponent(action)}`); const data = await res.json();
+      if (!isApiOk(data)) throw new Error(data.error || data.message || 'Respons API gagal.'); return data;
+    }
+    async function apiPost(payload) {
+      const url = getApiUrl(); if (!url) throw new Error('URL API belum diatur.');
+      const res = await fetch(url, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(payload) });
+      const data = await res.json(); if (!isApiOk(data)) throw new Error(data.error || data.message || 'Respons API gagal.'); return data;
+    }
+    async function testApiConnection() {
+      const u = document.getElementById('api-url-input').value.trim(), box = document.getElementById('api-test-result');
+      box.classList.remove('hidden'); box.textContent = 'Menguji koneksi...';
+      try { const r = await fetch(`${u}?action=ping`); const d = await r.json(); if (!isApiOk(d)) throw new Error(d.error || 'Gagal');
+        box.className = 'text-xs rounded-xl p-3 bg-emerald-50 text-emerald-800 border border-emerald-200'; box.textContent = `Terhubung: ${d.message || 'Siap.'}`;
+      } catch (e) { box.className = 'text-xs rounded-xl p-3 bg-rose-50 text-rose-800 border border-rose-200'; box.textContent = `Gagal: ${e.message}`; }
+    }
+    async function saveApiUrl() { const u = document.getElementById('api-url-input').value.trim(); if (!u) return showToast('Masukkan URL /exec.', 'warn'); setApiUrl(u); closeApiModal(); await syncAllData(); }
+    async function syncAllData() {
+      const btn = document.getElementById('btn-sync'); if (btn) { btn.disabled = true; btn.textContent = '↻ Sinkron...'; }
+      try {
+        const d = await apiGet('bootstrap');
+        state.master = Array.isArray(d.master) ? d.master : [];
+        state.assessments = Array.isArray(d.assessments) ? d.assessments : [];
+        updateApiBadge(true, 'API: Terhubung');
+        showToast(`Sinkronisasi berhasil (${state.master.length} SPPG, ${state.assessments.length} riwayat).`, 'success');
+        if (state.currentMenu === 'dashboard') renderDashboard();
+        if (state.currentMenu === 'master') renderMasterTable();
+        if (state.currentMenu === 'input') populateInputSppgDropdown();
+        if (state.currentMenu === 'report') renderReport();
+      } catch (e) { updateApiBadge(false, 'API: Gagal koneksi'); showToast(`Gagal sinkronisasi: ${e.message}`, 'error'); }
+      finally { if (btn) { btn.disabled = false; btn.textContent = '↻ Sinkronkan'; } }
+    }
+
+    function getLatestAssessmentsMap() {
+      const map = new Map();
+      state.assessments.forEach(r => {
+        const id = String(r.ID_SPPG || '').trim(); if (!id) return;
+        const prev = map.get(id);
+        if (!prev || Number(r.Versi || 1) >= Number(prev.Versi || 1)) map.set(id, r);
+      });
+      return map;
+    }
+
+    function renderDashboard() {
+      const jf = document.getElementById('dash-filter-jenis').value, gf = document.getElementById('dash-filter-grade').value;
+      const q = (document.getElementById('dash-search').value || '').toLowerCase().trim(), latestMap = getLatestAssessmentsMap();
+      const rows = state.master.filter(m => {
+        if (jf && String(m.Jenis_SPPG || '') !== jf) return false;
+        const r = latestMap.get(String(m.ID_SPPG || ''));
+        if (gf && (!r || String(r.Grade || '') !== gf)) return false;
+        if (q && !`${m.ID_SPPG} ${m.Nama_SPPG} ${m.Kecamatan} ${m.Kab_Kota}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const assessed = rows.map(m => latestMap.get(String(m.ID_SPPG || ''))).filter(Boolean);
+      const avg = assessed.length ? assessed.reduce((a,b) => a + (Number(b.Total_Skor)||0), 0) / assessed.length : 0;
+      let gA=0, gB=0, gC=0; assessed.forEach(r => r.Grade==='A'?gA++:r.Grade==='B'?gB++:gC++);
+      const pm = rows.reduce((a,m) => a + (Number(m.Jumlah_PM)||0), 0);
+      const pmAss = rows.reduce((a,m) => latestMap.has(String(m.ID_SPPG||'')) ? a + (Number(m.Jumlah_PM)||0) : a, 0);
+
+      document.getElementById('kpi-assessed').textContent = `${assessed.length} / ${rows.length}`;
+      document.getElementById('kpi-assessed-pct').textContent = `${rows.length ? ((assessed.length/rows.length)*100).toFixed(1) : '0.0'}% SPPG sudah dinilai`;
+      document.getElementById('kpi-avg-score').textContent = `${avg.toFixed(1)}%`;
+      document.getElementById('kpi-grade-a').textContent = `A: ${gA}`; document.getElementById('kpi-grade-b').textContent = `B: ${gB}`; document.getElementById('kpi-grade-c').textContent = `C: ${gC}`;
+      document.getElementById('kpi-total-pm').textContent = pm.toLocaleString('id-ID'); document.getElementById('kpi-pm-assessed').textContent = `${pmAss.toLocaleString('id-ID')} porsi pada SPPG dinilai`;
+
+      document.getElementById('group-bars').innerHTML = GROUPS.map(g => {
+        const inds = INDICATORS.filter(i => i.group === g.key);
+        const gAvg = assessed.length ? assessed.reduce((s,r) => s + inds.reduce((x,i) => x + (Number(r[`Ind_${i.code}_Skor`])||0), 0), 0) / assessed.length : 0;
+        return `<div><div class="flex justify-between text-xs font-semibold mb-1"><span>${g.label} (Maks. ${g.max}%)</span><span>${gAvg.toFixed(1)}% / ${g.max}%</span></div><div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${g.color}" style="width:${Math.min(100,(gAvg/g.max)*100)}%"></div></div></div>`;
+      }).join('');
+
+      document.getElementById('indicator-bars').innerHTML = INDICATORS.map(ind => {
+        const iAvg = assessed.length ? assessed.reduce((s,r) => s + (Number(r[`Ind_${ind.code}_Skor`])||0), 0) / assessed.length : 0;
+        return `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70"><div class="flex justify-between text-xs mb-1.5"><span class="font-semibold truncate">${ind.no}. ${escapeHtml(ind.name)}</span><span class="font-bold">${iAvg.toFixed(1)}/${ind.bobot}%</span></div><div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-blue-900" style="width:${Math.min(100,(iAvg/ind.bobot)*100)}%"></div></div></div>`;
+      }).join('');
+
+      const tbody = document.getElementById('dash-table-body');
+      if (!rows.length) { tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">Belum ada data SPPG yang cocok dengan filter.</td></tr>`; return; }
+      tbody.innerHTML = rows.map(m => {
+        const id = String(m.ID_SPPG||''), r = latestMap.get(id), gi = r ? calcGrade(r.Total_Skor) : null;
+        return `<tr class="hover:bg-slate-50"><td class="py-3 px-3 font-mono text-xs">${escapeHtml(id)}</td><td class="py-3 px-3 font-semibold">${escapeHtml(m.Nama_SPPG)}</td><td class="py-3 px-3">${escapeHtml(m.Jenis_SPPG)}</td><td class="py-3 px-3">${escapeHtml(m.Kecamatan||'-')}</td><td class="py-3 px-3 text-right">${Number(m.Jumlah_PM||0).toLocaleString('id-ID')}</td><td class="py-3 px-3 text-right font-bold">${r?Number(r.Total_Skor||0).toFixed(1)+'%':'-'}</td><td class="py-3 px-3 text-center">${gi?`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${gi.badge}">${gi.grade}</span>`:'-'}</td><td class="py-3 px-3 text-xs">${r?(r.Grade==='A'?'Layak':'Perlu Tindak Lanjut'):'Belum Dinilai'}</td><td class="py-3 px-3 text-center text-xs">${r?`v${r.Versi||1}`:'-'}</td><td class="py-3 px-3 text-right"><button onclick="openSppgInInput('${escapeHtml(id)}')" class="px-3 py-1.5 rounded-lg bg-blue-950 text-white text-xs font-semibold cursor-pointer">${r?'Buka':'Nilai'}</button></td></tr>`;
+      }).join('');
+    }
+
+    function renderMasterTable() {
+      const q = (document.getElementById('master-search').value||'').toLowerCase().trim(), latestMap = getLatestAssessmentsMap();
+      const rows = state.master.filter(m => !q || `${m.ID_SPPG} ${m.Nama_SPPG} ${m.Jenis_SPPG || m.Nama_Mitra_Yayasan || ''} ${m.Kecamatan || ''} ${m.Desa_Kelurahan || ''} ${m.Nama_Kepala_SPPG || ''}`.toLowerCase().includes(q));
+      document.getElementById('master-count').textContent = state.master.length;
+      const tbody = document.getElementById('master-table-body');
+      if (!rows.length) { tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-400">Belum ada data SPPG.</td></tr>`; return; }
+      tbody.innerHTML = rows.map((m, idx) => {
+        const r = latestMap.get(String(m.ID_SPPG||''));
+        const mitra = m.Jenis_SPPG || m.Nama_Mitra_Yayasan || '-';
+        const lt = pickMasterNumber(m, ['Luas_Tanah_m2', 'luas_tanah_m2', 'Luas_Tanah']) ?? 0;
+        const lb = pickMasterNumber(m, ['Luas_Bangunan_m2', 'luas_bangunan_m2', 'Luas_Bangunan']) ?? 0;
+        return `<tr class="hover:bg-slate-50">
+          <td class="py-3 px-3 text-center text-xs font-semibold text-slate-500">${idx + 1}</td>
+          <td class="py-3 px-3 font-mono text-xs">${escapeHtml(m.ID_SPPG)}</td>
+          <td class="py-3 px-3 font-semibold">${escapeHtml(m.Nama_SPPG)}</td>
+          <td class="py-3 px-3 text-xs">${escapeHtml(mitra)}</td>
+          <td class="py-3 px-3 text-xs">${escapeHtml(m.Kecamatan||'-')}</td>
+          <td class="py-3 px-3 text-xs">${escapeHtml(m.Desa_Kelurahan||'-')}</td>
+          <td class="py-3 px-3 text-right">${Number(m.Jumlah_PM||0).toLocaleString('id-ID')}</td>
+          <td class="py-3 px-3 text-right text-xs whitespace-nowrap">${lt} / ${lb}</td>
+          <td class="py-3 px-3 text-xs">${escapeHtml(m.Nama_Kepala_SPPG||'-')}</td>
+          <td class="py-3 px-3 text-xs whitespace-nowrap">${r?`Grade ${r.Grade} (${Number(r.Total_Skor||0).toFixed(1)}%)`:'Belum dinilai'}</td>
+          <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
+            <button onclick="editMasterRow('${escapeHtml(m.ID_SPPG)}')" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold cursor-pointer">Edit</button>
+            <button onclick="openSppgInInput('${escapeHtml(m.ID_SPPG)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold cursor-pointer">Nilai</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+    function editMasterRow(id) {
+      const m = state.master.find(x => String(x.ID_SPPG) === String(id)); if (!m) return;
+      ['id','nama','jenis','kab','kec','desa','pm','lt','lb','kepala','kontak','alamat'].forEach(k => {
+        const map = {id:'ID_SPPG',nama:'Nama_SPPG',jenis:'Jenis_SPPG',kab:'Kab_Kota',kec:'Kecamatan',desa:'Desa_Kelurahan',pm:'Jumlah_PM',lt:'Luas_Tanah_m2',lb:'Luas_Bangunan_m2',kepala:'Nama_Kepala_SPPG',kontak:'Kontak',alamat:'Alamat_Lengkap'};
+        document.getElementById(`m-${k}`).value = m[map[k]] ?? '';
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function resetMasterForm() { ['m-id','m-nama','m-kab','m-kec','m-desa','m-kepala','m-kontak','m-alamat'].forEach(id=>document.getElementById(id).value=''); document.getElementById('m-jenis').value=''; document.getElementById('m-pm').value=0; document.getElementById('m-lt').value=0; document.getElementById('m-lb').value=0; }
+    async function saveMasterManual(e) {
+      e.preventDefault();
+      const m = (k) => document.getElementById(`m-${k}`).value.trim();
+      const row = {
+        ID_SPPG: m('id').toUpperCase(),
+        Nama_SPPG: m('nama'),
+        Jenis_SPPG: m('jenis'),
+        Kab_Kota: m('kab'),
+        Kecamatan: m('kec'),
+        Desa_Kelurahan: m('desa'),
+        Jumlah_PM: Number(m('pm') || 0),
+        Luas_Tanah_m2: Number(m('lt') || 0),
+        Luas_Bangunan_m2: Number(m('lb') || 0),
+        Nama_Kepala_SPPG: m('kepala'),
+        Kontak: m('kontak'),
+        Alamat_Lengkap: m('alamat')
+      };
+      try {
+        await apiPost({ action: 'upsertMasterSppg', items: [row] });
+        showToast(`Data master ${row.ID_SPPG} tersimpan.`, 'success');
+        resetMasterForm();
+        await syncAllData();
+        syncMasterFieldsToInputForm(row, true);
+      } catch (err) {
+        showToast(`Gagal simpan master: ${err.message}`, 'error');
+      }
+    }
+    function downloadMasterTemplate() {
+      const ws = XLSX.utils.json_to_sheet([{ ID_SPPG:'32140001', Nama_SPPG:'SPPG Purwakarta 01', Jenis_SPPG:'BGN', Kab_Kota:'Kab. Purwakarta', Kecamatan:'Purwakarta', Desa_Kelurahan:'Nagri Kidul', Jumlah_PM:3000, Luas_Tanah_m2:600, Luas_Bangunan_m2:450, Nama_Kepala_SPPG:'Budi', Kontak:'08123456789', Alamat_Lengkap:'Jl. Contoh 1' }]);
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Master_SPPG'); XLSX.writeFile(wb, 'Template_Master_SPPG.xlsx');
+    }
+    async function handleMasterImport(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      try {
+        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' })
+          .map((r) => ({
+            ID_SPPG: String(r.ID_SPPG || '').trim().toUpperCase(),
+            Nama_SPPG: String(r.Nama_SPPG || '').trim(),
+            Jenis_SPPG: String(r.Jenis_SPPG || r.Nama_Mitra_Yayasan || '').trim(),
+            Kab_Kota: String(r.Kab_Kota || '').trim(),
+            Kecamatan: String(r.Kecamatan || '').trim(),
+            Desa_Kelurahan: String(r.Desa_Kelurahan || '').trim(),
+            Jumlah_PM: Number(r.Jumlah_PM || 0),
+            Luas_Tanah_m2: Number(r.Luas_Tanah_m2 || 0),
+            Luas_Bangunan_m2: Number(r.Luas_Bangunan_m2 || 0),
+            Nama_Kepala_SPPG: String(r.Nama_Kepala_SPPG || '').trim(),
+            Kontak: String(r.Kontak || '').trim(),
+            Alamat_Lengkap: String(r.Alamat_Lengkap || '').trim()
+          }))
+          .filter((r) => /^[A-Za-z0-9]{8}$/.test(r.ID_SPPG) && r.Nama_SPPG);
+        if (!rows.length) throw new Error('Tidak ada baris valid.');
+        await apiPost({ action: 'upsertMasterSppg', items: rows });
+        showToast(`Import berhasil: ${rows.length} SPPG.`, 'success');
+        await syncAllData();
+      } catch (err) {
+        showToast(`Gagal import: ${err.message}`, 'error');
+      } finally {
+        ev.target.value = '';
+      }
+    }
+
+    function radioGroup(name, label, options, defVal) {
+      return `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70"><div class="text-xs font-semibold text-slate-700 mb-2">${label} <span class="text-rose-500">*</span></div><div class="flex flex-wrap gap-2">${options.map(o => `<label class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs cursor-pointer"><input type="radio" name="${name}" value="${escapeHtml(o)}" ${o===defVal?'checked':''} onchange="recalcLiveScore()" class="ind-field accent-emerald-600" /><span>${escapeHtml(o)}</span></label>`).join('')}</div></div>`;
+    }
+    function textInput(id, label, placeholder = '', type = 'text') {
+      return `<div><label class="block text-xs font-semibold text-slate-600 mb-1">${label}</label><input id="${id}" type="${type}" placeholder="${escapeHtml(placeholder)}" oninput="recalcLiveScore()" class="ind-field w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" /></div>`;
+    }
+    function selectInput(id, label, opts) {
+      return `<div><label class="block text-xs font-semibold text-slate-600 mb-1">${label}</label><select id="${id}" onchange="recalcLiveScore()" class="ind-field w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${opts.map(o=>`<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('')}</select></div>`;
+    }
+
+    function renderSubform(code) {
+      const wastafelOpts = ['Wastafel berfungsi dan sabun tersedia','Wastafel berfungsi dan sabun tidak tersedia','Tidak ada wastafel'];
+      const bahanOpts = ['Stainless steel','Besi / Plastik / Baja Ringan','Kayu','Tidak ada'];
+      switch (code) {
+        case '01_Legalitas': return `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${radioGroup('i01_slhs','Sertifikat SLHS',['Ada','Tidak'],'Tidak')}${radioGroup('i01_halal','Sertifikat Halal',['Ada','Tidak'],'Tidak')}${radioGroup('i01_pbg','Persetujuan Bangunan Gedung',['Ada','Tidak'],'Tidak')}${radioGroup('i01_slf','Sertifikat Layak Fungsi',['Ada','Tidak'],'Tidak')}</div>`;
+        case '02_Staff': return `<div class="space-y-3"><div class="grid grid-cols-1 md:grid-cols-2 gap-3">${radioGroup('i02_ks_ada','Ada Kepala SPPG di Lokasi',['Ada','Tidak'],'Tidak')}${textInput('i02_ks_nama','Nama Kepala SPPG * (Sinkron 2 Arah dengan Data SPPG)')}${textInput('i02_ks_nik','NIK Kepala SPPG (16 Digit) *','16 digit')}${textInput('i02_ks_telp','No. Telepon Kepala SPPG','+62...')}</div><div class="grid grid-cols-1 md:grid-cols-2 gap-3">${radioGroup('i02_gz_ada','Ada Pengawas Gizi di Lokasi',['Ada','Tidak'],'Tidak')}${textInput('i02_gz_nama','Nama Pengawas Gizi *')}${textInput('i02_gz_nik','NIK Pengawas Gizi *','16 digit')}${selectInput('i02_gz_jur','Jurusan Pengawas Gizi *',['-','S1 Gizi','D4 Gizi','D3 Gizi','Lainnya'])}${textInput('i02_gz_telp','No. Telepon Pengawas Gizi','+62...')}</div><div class="grid grid-cols-1 md:grid-cols-2 gap-3">${radioGroup('i02_keu_ada','Ada Pengawas Keuangan di Lokasi',['Ada','Tidak'],'Tidak')}${textInput('i02_keu_nama','Nama Pengawas Keuangan *')}${textInput('i02_keu_nik','NIK Pengawas Keuangan *','16 digit')}${textInput('i02_keu_telp','No. Telepon Pengawas Keuangan','+62...')}</div></div>`;
+        case '03_Chef': return `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${radioGroup('i03_ada','Ada Chef di Lokasi',['Ada','Tidak'],'Tidak')}${radioGroup('i03_paklaring','Paklaring / Masa Kerja ≥ 1 Tahun',['Ada','Tidak'],'Tidak')}${textInput('i03_nama','Nama Chef *')}${textInput('i03_nik','NIK Chef (16 Digit) *','16 digit')}${textInput('i03_telp','No. Telepon Chef','+62...')}${textInput('i03_paklaring_no','Nomor Paklaring / Bukti Kerja','Opsional')}</div>`;
+        case '04_Air_Minum': return `<div class="grid grid-cols-1 md:grid-cols-2 gap-3"><div class="md:col-span-2"><label class="block text-sm font-medium mb-1">Jenis Air Minum * (boleh pilih lebih dari satu, skor tertinggi diambil)</label><div class="flex flex-wrap gap-4">${['RO','Galon','PDAM','Sumur'].map(k => `<label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="i04_jenis" value="${k}" onchange="recalcLiveScore()" class="ind-field"><span>${k}</span></label>`).join('')}</div></div>${textInput('i04_foto','Link Foto Sumber Air Minum *','https://drive.google.com/...')}</div>`;
+        case '05_Air_Masak': return `<div class="grid grid-cols-1 md:grid-cols-2 gap-3"><div class="md:col-span-2"><label class="block text-sm font-medium mb-1">Jenis Air Masak * (boleh pilih lebih dari satu, skor tertinggi diambil)</label><div class="flex flex-wrap gap-4">${['RO','Galon','PDAM','Sumur'].map(k => `<label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="i05_jenis" value="${k}" onchange="recalcLiveScore()" class="ind-field"><span>${k}</span></label>`).join('')}</div></div>${textInput('i05_foto','Link Foto Sumber Air Masak *','https://drive.google.com/...')}</div>`;
+        case '06_Rantai_Dingin': return `<div class="grid grid-cols-1 md:grid-cols-3 gap-3">${textInput('i06_c_unit','Jumlah Unit Chiller *','0','number')}${textInput('i06_c_suhu','Suhu Terbaca Chiller (°C) *','0','number')}${radioGroup('i06_c_ok','Chiller Berfungsi Baik',['Ya','Tidak'],'Tidak')}${textInput('i06_f_unit','Jumlah Unit Freezer *','0','number')}${textInput('i06_f_suhu','Suhu Terbaca Freezer (°C) *','0','number')}${textInput('i06_f_cap','Kapasitas Freezer (Liter) *','0','number')}${radioGroup('i06_f_ok','Freezer Berfungsi Baik',['Ya','Tidak'],'Tidak')}${radioGroup('i06_all_ok','Seluruh Unit Rantai Dingin Berfungsi Baik',['Ya','Tidak'],'Tidak')}${textInput('i06_foto','Link Foto Chiller & Freezer *','https://drive.google.com/...')}</div>`;
+        case '07_Kompor': return `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${textInput('i07_hp','Jumlah Tungku High Pressure *','0')}${textInput('i07_lp','Jumlah Tungku Low Pressure *','0')}${textInput('i07_pm','Jumlah PM Dilayani Hari Ini * (Sinkron 2 Arah dengan Data SPPG)','misal 3000','number')}${radioGroup('i07_ok','Seluruh Unit Kompor Berfungsi Baik *',['Ya','Tidak'],'Tidak')}${textInput('i07_foto','Link Foto Keseluruhan Area Kompor *','https://drive.google.com/...')}</div>`;
+        case '08_Sanitasi': return `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${selectInput('i08_w1','Wastafel Ruang Persiapan *',wastafelOpts)}${selectInput('i08_w2','Wastafel Ruang Pemorsian *',wastafelOpts)}${selectInput('i08_w3','Wastafel Ruang Pengolahan *',wastafelOpts)}${selectInput('i08_w4','Wastafel Kamar Mandi *',wastafelOpts)}${selectInput('i08_w5','Wastafel Jalan Masuk *',wastafelOpts)}${radioGroup('i08_ipal','IPAL Berfungsi',['Ya','Tidak'],'Tidak')}${radioGroup('i08_gt','Grease Trap Berfungsi',['Ya','Tidak'],'Tidak')}${textInput('i08_foto_w','Link Foto Seluruh Wastafel *','https://drive.google.com/...')}${textInput('i08_foto_l','Link Foto Saluran & IPAL Terbuka *','https://drive.google.com/...')}</div>`;
+        case '09_APAR': return `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${radioGroup('i09_ada','Tersedia APAR *',['Ya','Tidak'],'Tidak')}<div><label class="block text-sm font-medium mb-1">Tanggal Kedaluwarsa APAR *</label><input type="date" id="i09_exp" name="i09_exp" onchange="recalcLiveScore()" class="ind-field w-full border rounded-lg px-3 py-2 text-sm"></div>${textInput('i09_foto','Link Foto APAR & Label Kedaluwarsa *','https://drive.google.com/...')}</div>`;
+        case '10_Label_Ompreng': return `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${radioGroup('i10_waktu','Informasi Batas Waktu Konsumsi',['Ya','Tidak'],'Tidak')}${radioGroup('i10_larangan','Informasi Tidak Boleh Dibawa Pulang',['Ya','Tidak'],'Tidak')}${textInput('i10_info','Informasi Lain pada Label Kemasan')}${textInput('i10_foto','Link Foto Label Tertempel di Ompreng','https://drive.google.com/...')}</div>`;
+        case '11_Luasan_SPPG': return `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${radioGroup('i11_jenis','Jenis SPPG',['BGN','Mandiri','Khusus','Terpencil','Sekolah Rakyat'],'BGN')}${selectInput('i11_sesuai','Kesesuaian Lahan & Bangunan *',['Sesuai','Di Bawah Standar','Tidak Dapat Dinilai'])}${textInput('i11_lt','Luas Tanah (m²) * (Sinkron 2 Arah dengan Data SPPG)','0','number')}${textInput('i11_lb','Luas Bangunan (m²) * (Sinkron 2 Arah dengan Data SPPG)','0','number')}${textInput('i11_foto1','Link Foto Lahan & Bangunan *','https://drive.google.com/...')}${textInput('i11_foto2','Link Foto Bangunan Tampak Depan *','https://drive.google.com/...')}</div>`;
+        case '12_Gudang': return `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${radioGroup('i12_kering','Gudang Kering Tersedia',['Ya','Tidak'],'Tidak')}${radioGroup('i12_basah','Gudang Basah Tersedia',['Ya','Tidak'],'Tidak')}${selectInput('i12_rak','Bahan Rak *',bahanOpts)}${selectInput('i12_palet','Bahan Palet *',bahanOpts)}${textInput('i12_foto','Link Foto Gudang, Rak & Palet *','https://drive.google.com/...')}</div>`;
+        case '13_Video_Alur': return `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${selectInput('i13_kondisi','Kondisi Alur Produksi *',['Sesuai ketentuan alur proses produksi, tanpa pengecualian','Sesuai ketentuan alur proses produksi, dengan catatan','Tidak sesuai ketentuan alur proses produksi, dengan catatan'])}${textInput('i13_video','Link Video Alur di Dalam SPPG *','https://drive.google.com/...')}</div>`;
+        case '14_CCTV': return `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${radioGroup('i14_ok','Terpasang CCTV di Seluruh Titik Kritis',['Ya','Tidak'],'Tidak')}${radioGroup('i14_tipe','Tipe Perangkat CCTV',['DVR','IP Cam'],'IP Cam')}${textInput('i14_jml','Jumlah Unit CCTV *','0','number')}${textInput('i14_isp','Penyedia / Paket Internet *')}${textInput('i14_dl','Bandwidth Download (Mbps) *','0','number')}${textInput('i14_ul','Bandwidth Upload (Mbps) *','0','number')}${textInput('i14_foto','Link Foto Unit CCTV/DVR *','https://drive.google.com/...')}${textInput('i14_ss','Link Screenshot Speed Test *','https://drive.google.com/...')}</div>`;
+        default: return '';
+      }
+    }
+
+    const INDICATORS_WITH_OWN_LINK = new Set([
+      '04_Air_Minum',
+      '05_Air_Masak',
+      '06_Rantai_Dingin',
+      '07_Kompor',
+      '08_Sanitasi',
+      '09_APAR',
+      '10_Label_Ompreng',
+      '11_Luasan_SPPG',
+      '12_Gudang',
+      '13_Video_Alur',
+      '14_CCTV'
+    ]);
+
+    function buildIndicatorCards() {
+      document.getElementById('indicators-container').innerHTML = INDICATORS.map(ind => {
+        const hasOwnLink = INDICATORS_WITH_OWN_LINK.has(ind.code);
+        return `
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="font-bold text-slate-900 text-sm sm:text-base">${ind.no}. ${escapeHtml(ind.name)}</h4>
+            <span id="badge-${ind.code}" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200">Skor: 0 / ${ind.bobot}%</span>
+          </div>
+          ${renderSubform(ind.code)}
+          <div class="grid grid-cols-1 gap-3 pt-2 border-t border-slate-100 ${hasOwnLink ? 'hidden' : ''}">
+            <div class="hidden"><label class="block text-xs font-semibold text-slate-600 mb-1">Ringkasan Nilai / Data Teknis (Form BGN)</label><input id="val-${ind.code}" class="ind-field w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+            <div class="${hasOwnLink ? 'hidden' : ''}"><label class="block text-xs font-semibold text-slate-600 mb-1">Tautan Bukti Utama</label><input id="link-${ind.code}" placeholder="https://drive.google.com/..." class="ind-field w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function rv(name) { return document.querySelector(`input[name="${name}"]:checked`)?.value || ''; }
+    function iv(id) { return (document.getElementById(id)?.value || '').trim(); }
+    function setR(name, val) { const el = document.querySelector(`input[name="${name}"][value="${val}"]`); if (el) el.checked = true; }
+    function setV(id, val) { const el = document.getElementById(id); if (el) el.value = val ?? ''; }
+
+    function evaluateIndicator(ind) {
+      const b = Number(ind.bobot) || 0;
+      let ratio = 0, summary = '', bukti = iv(`link-${ind.code}`);
+      if (ind.code === '01_Legalitas') {
+        const vals = [rv('i01_slhs'), rv('i01_halal'), rv('i01_pbg'), rv('i01_slf')];
+        ratio = vals.filter(x => x === 'Ada').length / 4;
+        summary = `SLHS:${vals[0]}, Halal:${vals[1]}, PBG:${vals[2]}, SLF:${vals[3]}`;
+      } else if (ind.code === '02_Staff') {
+        const ksAda = rv('i02_ks_ada') === 'Ada';
+        const gzAda = rv('i02_gz_ada') === 'Ada';
+        const keuAda = rv('i02_keu_ada') === 'Ada';
+        const gzJur = String(iv('i02_gz_jur') || '').toLowerCase();
+
+        const skorKs = ksAda ? 2 : 0;
+        let skorGz = 0;
+        if (gzAda) {
+          const isAhliGizi = gzJur.includes('gizi') || gzJur.includes('nutrisi');
+          skorGz = isAhliGizi ? 2 : 1;
+        }
+        const skorKeu = keuAda ? 1 : 0;
+
+        const totalBobotStaff = b || 5;
+        ratio = (skorKs + skorGz + skorKeu) / totalBobotStaff;
+        summary = `KS:${skorKs}/2 (${iv('i02_ks_nama') || '-'}), Gizi:${skorGz}/2 (${iv('i02_gz_jur') || '-'}), Keu:${skorKeu}/1 (${iv('i02_keu_nama') || '-'})`;
+      } else if (ind.code === '03_Chef') {
+        const chefAda = rv('i03_ada') === 'Ada';
+        const paklaringAda = rv('i03_paklaring') === 'Ada';
+        const skorHadir = chefAda ? 3 : 0;
+        const skorPaklaring = paklaringAda ? 3 : 0;
+        const totalBobotChef = b || 6;
+        ratio = (skorHadir + skorPaklaring) / totalBobotChef;
+        summary = `Chef:${skorHadir}/3 (${iv('i03_nama') || '-'}), Paklaring:${skorPaklaring}/3 (${iv('i03_paklaring_no') || '-'})`;
+      } else if (ind.code === '04_Air_Minum') {
+        const bobotSumber = { 'RO': 7, 'Galon': 6, 'PDAM': 4, 'Sumur': 0 };
+        const checked = Array.from(document.querySelectorAll('input[name="i04_jenis"]:checked')).map(el => el.value);
+        const legacyVal = rv('i04_jenis');
+        const sumberDipilih = checked.length ? checked : (legacyVal ? [legacyVal] : []);
+        const skorTertinggi = sumberDipilih.length ? Math.max(...sumberDipilih.map(k => bobotSumber[k] ?? 0)) : 0;
+        const totalBobotAir = b || 7;
+        ratio = skorTertinggi / totalBobotAir;
+        bukti = bukti || iv('i04_foto');
+        summary = `Air Minum: ${sumberDipilih.length ? sumberDipilih.join(', ') : '-'} (Skor ${skorTertinggi}/${totalBobotAir}%)`;
+      } else if (ind.code === '05_Air_Masak') {
+        const bobotSumber = { 'RO': 9, 'Galon': 8, 'PDAM': 6, 'Sumur': 2 };
+        const checked = Array.from(document.querySelectorAll('input[name="i05_jenis"]:checked')).map(el => el.value);
+        const legacyVal = rv('i05_jenis');
+        const sumberDipilih = checked.length ? checked : (legacyVal ? [legacyVal] : []);
+        const skorTertinggi = sumberDipilih.length ? Math.max(...sumberDipilih.map(k => bobotSumber[k] ?? 0)) : 0;
+        const totalBobotAir = b || 9;
+        ratio = skorTertinggi / totalBobotAir;
+        bukti = bukti || iv('i05_foto');
+        summary = `Air Masak: ${sumberDipilih.length ? sumberDipilih.join(', ') : '-'} (Skor ${skorTertinggi}/${totalBobotAir}%)`;
+      } else if (ind.code === '06_Rantai_Dingin') {
+        const cUnit = Number(iv('i06_c_unit')) || 0;
+        const fUnit = Number(iv('i06_f_unit')) || 0;
+        const cOk = rv('i06_c_ok') === 'Ya';
+        const fOk = rv('i06_f_ok') === 'Ya';
+        const allOk = rv('i06_all_ok') === 'Ya';
+        const parseSuhu = (id) => {
+          const raw = String(iv(id) ?? '').trim().replace(',', '.');
+          if (raw === '') return null;
+          const num = Number(raw);
+          return Number.isFinite(num) ? num : null;
+        };
+        const cSuhu = parseSuhu('i06_c_suhu');
+        const fSuhu = parseSuhu('i06_f_suhu');
+        let skorChiller = 0;
+        if (cOk && cUnit > 0 && cSuhu !== null) skorChiller = cSuhu <= 5 ? 5 : 3;
+        let skorFreezer = 0;
+        if (fOk && fUnit > 0 && fSuhu !== null) skorFreezer = fSuhu <= -18 ? 6 : 3;
+        let totalPoinDingin = skorChiller + skorFreezer;
+        if (!allOk) { totalPoinDingin = 0; skorChiller = 0; skorFreezer = 0; }
+        const totalBobotDingin = b || 11;
+        ratio = totalPoinDingin / totalBobotDingin;
+        bukti = bukti || iv('i06_foto');
+        summary = `Chiller:${skorChiller}/5 (${cUnit}u, ${cSuhu !== null ? cSuhu + '°C' : '-'}), Freezer:${skorFreezer}/6 (${fUnit}u, ${fSuhu !== null ? fSuhu + '°C' : '-'}), SemuaOK:${allOk ? 'Ya' : 'Tidak'}`;
+      } else if (ind.code === '07_Kompor') {
+        const hp = Number(iv('i07_hp')) || 0;
+        const lp = Number(iv('i07_lp')) || 0;
+        const totalTungku = hp + lp;
+        const semuaOk = rv('i07_ok') === 'Ya';
+        const adaHp = hp > 0;
+        const pmRaw = Number(iv('i07_pm') || (window.currentSppg && (window.currentSppg.Jumlah_PM || window.currentSppg.jumlah_pm || window.currentSppg.pm)) || 0);
+        const rasio = pmRaw > 0 ? (totalTungku * 450) / pmRaw : 0;
+        let skorKompor = 0;
+        if (totalTungku <= 0 || pmRaw <= 0) skorKompor = 0;
+        else if (semuaOk) skorKompor = rasio > 1 ? (adaHp ? 4 : 1) : 0;
+        else skorKompor = (adaHp && rasio >= 1) ? 2 : 0;
+        const totalBobotKompor = b || 4;
+        ratio = skorKompor / totalBobotKompor;
+        bukti = bukti || iv('i07_foto');
+        summary = `HP:${hp}, LP:${lp}, OK:${semuaOk ? 'Ya' : 'Tidak'}, PM:${pmRaw || '-'}, Rasio:${pmRaw > 0 ? rasio.toFixed(2) : '-'}, Skor:${skorKompor}/${totalBobotKompor}%`;
+      } else if (ind.code === '08_Sanitasi') {
+        const lokasiIds = ['i08_w1', 'i08_w2', 'i08_w3', 'i08_w4', 'i08_w5'];
+        let jumlahLokasiOk = 0;
+        lokasiIds.forEach((id) => {
+          const v = String(iv(id) ?? '').toLowerCase();
+          if (v.includes('sabun tersedia') && !v.includes('tidak')) jumlahLokasiOk += 1;
+        });
+        const skorWastafel = jumlahLokasiOk * 1.2;
+        const skorIpal = rv('i08_ipal') === 'Ya' ? 4 : 0;
+        const skorGt = rv('i08_gt') === 'Ya' ? 2 : 0;
+        const totalBobotSanitasi = b || 12;
+        ratio = (skorWastafel + skorIpal + skorGt) / totalBobotSanitasi;
+        bukti = bukti || iv('i08_foto_w') || iv('i08_foto_l');
+        summary = `Wastafel:${skorWastafel.toFixed(1)}/6 (${jumlahLokasiOk}/5), IPAL:${skorIpal}/4, GT:${skorGt}/2`;
+      } else if (ind.code === '09_APAR') {
+        const ada = rv('i09_ada') === 'Ya';
+        const expRaw = String(iv('i09_exp') || '').trim();
+        let berlaku = false, statusExp = 'Tidak ada';
+        if (ada && expRaw) {
+          const expDate = new Date(`${expRaw}T23:59:59`);
+          const today = new Date(); today.setHours(0, 0, 0, 0);
+          if (!Number.isNaN(expDate.getTime())) {
+            berlaku = expDate >= today;
+            statusExp = berlaku ? `Berlaku s/d ${expRaw}` : `Kedaluwarsa (${expRaw})`;
+          }
+        }
+        ratio = (ada && berlaku) ? 1 : 0;
+        bukti = bukti || iv('i09_foto');
+        summary = `APAR: ${ada ? 'Ada' : 'Tidak'}, ${statusExp}`;
+      } else if (ind.code === '10_Label_Ompreng') {
+        const c = [rv('i10_waktu')==='Ya', rv('i10_larangan')==='Ya'].filter(Boolean).length;
+        ratio = c / 2; bukti = bukti || iv('i10_foto'); summary = `Waktu:${rv('i10_waktu')}, Larangan:${rv('i10_larangan')}`;
+      } else if (ind.code === '11_Luasan_SPPG') {
+        const s = iv('i11_sesuai'); ratio = s==='Sesuai'?1:s==='Di Bawah Standar'?0.5:0; bukti = bukti || iv('i11_foto1') || iv('i11_foto2'); summary = `${rv('i11_jenis')} (${s}), LT:${iv('i11_lt')||0}m², LB:${iv('i11_lb')||0}m²`;
+      } else if (ind.code === '12_Gudang') {
+        const keringOk = rv('i12_kering') === 'Ya';
+        const basahOk = rv('i12_basah') === 'Ya';
+        const skorBahan = (val) => {
+          const s = String(val ?? '').trim().toLowerCase();
+          if (s.includes('stainless')) return 2;
+          if (s.includes('besi') || s.includes('plastik') || s.includes('baja ringan')) return 1.75;
+          return 0;
+        };
+        const rakRaw = iv('i12_rak'), paletRaw = iv('i12_palet');
+        const skorRak = keringOk ? skorBahan(rakRaw) : 0;
+        const skorPalet = basahOk ? skorBahan(paletRaw) : 0;
+        ratio = (skorRak + skorPalet) / 4;
+        bukti = bukti || iv('i12_foto');
+        summary = `Kering:${keringOk ? 'Ya' : 'Tidak'} (Rak:${keringOk ? (rakRaw || '-') : 'Tidak aktif'}/${skorRak}), Basah:${basahOk ? 'Ya' : 'Tidak'} (Palet:${basahOk ? (paletRaw || '-') : 'Tidak aktif'}/${skorPalet})`;
+      } else if (ind.code === '13_Video_Alur') {
+        const k = String(iv('i13_kondisi') || '').trim(), kl = k.toLowerCase(), totalBobotVideo = b || 8;
+        let skorVideo = 0;
+        if (kl.includes('tanpa pengecualian')) skorVideo = 8;
+        else if (kl.startsWith('sesuai') && kl.includes('dengan catatan')) skorVideo = 6;
+        else if (kl.includes('tidak sesuai')) skorVideo = 4;
+        else if (kl.startsWith('sesuai')) skorVideo = 8;
+        ratio = skorVideo / totalBobotVideo;
+        bukti = bukti || iv('i13_video');
+        summary = `${k || '-'} (${skorVideo}/${totalBobotVideo}%)`;
+      } else if (ind.code === '14_CCTV') {
+        const cctvOk = rv('i14_ok') === 'Ya';
+        const dl = Number(iv('i14_dl')) || 0, ul = Number(iv('i14_ul')) || 0;
+        const skorCctv = cctvOk ? 1.5 : 0;
+        const skorNet = (dl > 0 && ul > 0) ? 1.5 : 0;
+        const totalBobotCctv = b || 3;
+        ratio = (skorCctv + skorNet) / totalBobotCctv;
+        bukti = bukti || iv('i14_ss') || iv('i14_foto');
+        summary = `${rv('i14_tipe') || '-'} ${iv('i14_jml') || 0}u (CCTV:${skorCctv}/1.5), DL:${dl}/UL:${ul}Mbps (Net:${skorNet}/1.5), ISP:${iv('i14_isp') || '-'}`;
+      }
+      return { score: Number((ratio * b).toFixed(2)), summary, bukti };
+    }
+
+    function pickMasterNumber(master, keys) {
+      if (!master || typeof master !== 'object') return null;
+      for (const k of keys) {
+        const val = master[k];
+        if (val !== undefined && val !== null && String(val).trim() !== '') {
+          const num = Number(String(val).replace(',', '.'));
+          if (Number.isFinite(num)) return num;
+        }
+      }
+      return null;
+    }
+
+    function syncPmFromMaster(master, force = true) {
+      const m = master || window.currentSppg || null;
+      const pmEl = document.getElementById('i07_pm');
+      if (m) {
+        const masterPm = pickMasterNumber(m, [
+          'Jumlah_PM', 'jumlah_pm', 'Jumlah PM', 'Jumlah PM (Porsi/Hari)', 'pm'
+        ]);
+        if (pmEl && masterPm !== null && (force || !String(pmEl.value || '').trim() || Number(pmEl.value) === 0)) {
+          pmEl.value = masterPm;
+        }
+      }
+      const locked = !state.isEditing;
+      if (pmEl) {
+        pmEl.disabled = locked;
+        pmEl.readOnly = locked;
+        pmEl.classList.toggle('bg-slate-100', locked);
+        pmEl.classList.toggle('cursor-not-allowed', locked);
+      }
+    }
+
+    function syncLuasanFromMaster(master, force = true) {
+      const m = master || window.currentSppg || null;
+      const ltEl = document.getElementById('i11_lt');
+      const lbEl = document.getElementById('i11_lb');
+      if (m) {
+        const masterLt = pickMasterNumber(m, [
+          'Luas_Tanah_m2', 'luas_tanah_m2', 'Luas_Tanah', 'Luas Tanah (m²)', 'Luas Tanah (m2)', 'luas_tanah'
+        ]);
+        const masterLb = pickMasterNumber(m, [
+          'Luas_Bangunan_m2', 'luas_bangunan_m2', 'Luas_Bangunan', 'Luas Bangunan (m²)', 'Luas Bangunan (m2)', 'luas_bangunan'
+        ]);
+        if (ltEl && masterLt !== null && (force || !String(ltEl.value || '').trim() || Number(ltEl.value) === 0)) {
+          ltEl.value = masterLt;
+        }
+        if (lbEl && masterLb !== null && (force || !String(lbEl.value || '').trim() || Number(lbEl.value) === 0)) {
+          lbEl.value = masterLb;
+        }
+      }
+      const locked = !state.isEditing;
+      [ltEl, lbEl].forEach((el) => {
+        if (!el) return;
+        el.disabled = locked;
+        el.readOnly = locked;
+        el.classList.toggle('bg-slate-100', locked);
+        el.classList.toggle('cursor-not-allowed', locked);
+      });
+    }
+
+    function syncKepalaFromMaster(master, force = true) {
+      const m = master || window.currentSppg || null;
+      const ksEl = document.getElementById('i02_ks_nama');
+      if (m && ksEl) {
+        const masterKepala = String(m.Nama_Kepala_SPPG || m.nama_kepala_sppg || '').trim();
+        if (masterKepala && (force || !String(ksEl.value || '').trim())) {
+          ksEl.value = masterKepala;
+        }
+      }
+      const locked = !state.isEditing;
+      if (ksEl) {
+        ksEl.disabled = locked;
+        ksEl.readOnly = locked;
+        ksEl.classList.toggle('bg-slate-100', locked);
+        ksEl.classList.toggle('cursor-not-allowed', locked);
+      }
+    }
+
+    function syncMasterFieldsToInputForm(master, force = true) {
+      if (!master) return;
+      window.currentSppg = master;
+      const id = String(master.ID_SPPG || '').trim().toUpperCase();
+      const sel = document.getElementById('inp-sppg-select');
+      if (sel && String(sel.value || '').trim().toUpperCase() === id) {
+        const pmVal = pickMasterNumber(master, ['Jumlah_PM', 'jumlah_pm', 'Jumlah PM', 'pm']) ?? 0;
+        const ltVal = pickMasterNumber(master, ['Luas_Tanah_m2', 'luas_tanah_m2', 'Luas_Tanah', 'Luas Tanah (m²)']) ?? 0;
+        const lbVal = pickMasterNumber(master, ['Luas_Bangunan_m2', 'luas_bangunan_m2', 'Luas_Bangunan', 'Luas Bangunan (m²)']) ?? 0;
+        const strip = document.getElementById('sppg-identity-strip');
+        if (strip) {
+          strip.innerHTML = `<div><span class="text-slate-400 block">ID SPPG</span><b>${escapeHtml(master.ID_SPPG || '-')}</b></div><div><span class="text-slate-400 block">Nama Mitra/Yayasan</span><b>${escapeHtml(master.Jenis_SPPG || master.Nama_Mitra_Yayasan || '-')}</b></div><div><span class="text-slate-400 block">Nama Kepala SPPG</span><b id="strip-kepala-val">${escapeHtml(master.Nama_Kepala_SPPG || '-')}</b></div><div><span class="text-slate-400 block">Kontak</span><b>${escapeHtml(master.Kontak || '-')}</b></div><div><span class="text-slate-400 block">Sasaran PM</span><b id="strip-pm-val">${Number(pmVal).toLocaleString('id-ID')} / hari</b></div><div><span class="text-slate-400 block">Luas T / B</span><b>${ltVal} / ${lbVal} m²</b></div>`;
+        }
+        syncKepalaFromMaster(master, force);
+        syncPmFromMaster(master, force);
+        syncLuasanFromMaster(master, force);
+        recalcLiveScore();
+      }
+    }
+
+    function syncGudangControls() {
+      const keringOk = rv('i12_kering') === 'Ya';
+      const basahOk = rv('i12_basah') === 'Ya';
+      const rakEl = document.getElementById('i12_rak');
+      const paletEl = document.getElementById('i12_palet');
+
+      if (rakEl) {
+        rakEl.disabled = !keringOk || !state.isEditing;
+        if (!keringOk) rakEl.value = 'Tidak ada';
+        rakEl.classList.toggle('bg-slate-100', !keringOk);
+      }
+      if (paletEl) {
+        paletEl.disabled = !basahOk || !state.isEditing;
+        if (!basahOk) paletEl.value = 'Tidak ada';
+        paletEl.classList.toggle('bg-slate-100', !basahOk);
+      }
+    }
+
+    function recalcLiveScore() {
+      syncGudangControls();
+      const stripPmEl = document.getElementById('strip-pm-val');
+      const livePm = pickMasterNumber({ v: iv('i07_pm') }, ['v']);
+      if (stripPmEl && livePm !== null && livePm >= 0) {
+        stripPmEl.textContent = `${livePm.toLocaleString('id-ID')} / hari`;
+      }
+      const stripKepalaEl = document.getElementById('strip-kepala-val');
+      const liveKepala = iv('i02_ks_nama');
+      if (stripKepalaEl && liveKepala) {
+        stripKepalaEl.textContent = liveKepala;
+      }
+      let total = 0;
+      INDICATORS.forEach(ind => {
+        const ev = evaluateIndicator(ind);
+        total += ev.score;
+        const badge = document.getElementById(`badge-${ind.code}`);
+        if (badge) badge.textContent = `Skor: ${ev.score} / ${ind.bobot}%`;
+      });
+      const gi = calcGrade(total);
+      document.getElementById('live-total-score').textContent = `${total.toFixed(1)}%`;
+      document.getElementById('live-grade').textContent = gi.grade;
+      document.getElementById('live-status').textContent = gi.label;
+    }
+
+    function formatSppgLabel(m) {
+      if (!m) return '';
+      return `${m.ID_SPPG} — ${m.Nama_SPPG} (${m.Kecamatan || '-'})`;
+    }
+
+    function renderSppgDropdownItems(query = '') {
+      const dd = document.getElementById('inp-sppg-dropdown');
+      if (!dd) return;
+      const q = String(query || '').toLowerCase().trim();
+      const curId = String(document.getElementById('inp-sppg-select')?.value || '');
+      const matches = state.master.filter(m => {
+        if (!q) return true;
+        const hay = `${m.ID_SPPG || ''} ${m.Nama_SPPG || ''} ${m.Kecamatan || ''} ${m.Jenis_SPPG || m.Nama_Mitra_Yayasan || ''}`.toLowerCase();
+        return hay.includes(q);
+      });
+      if (!matches.length) {
+        dd.innerHTML = `<div class="px-4 py-3 text-xs text-slate-400">Tidak ada SPPG yang cocok dengan "<b>${escapeHtml(query)}</b>".</div>`;
+        return;
+      }
+      dd.innerHTML = matches.map(m => {
+        const isSelected = String(m.ID_SPPG) === curId;
+        return `<button type="button" onclick="selectSppgFromDropdown('${escapeHtml(m.ID_SPPG)}')" class="w-full text-left px-3.5 py-2.5 text-xs sm:text-sm hover:bg-blue-50 transition cursor-pointer flex items-center justify-between gap-2 ${isSelected ? 'bg-blue-50/90 text-blue-950 font-semibold' : 'text-slate-700'}">
+          <span class="truncate"><b class="font-mono text-xs ${isSelected ? 'text-blue-900' : 'text-slate-900'}">${escapeHtml(m.ID_SPPG)}</b> — ${escapeHtml(m.Nama_SPPG)} <span class="text-slate-500">(${escapeHtml(m.Kecamatan || '-')})</span></span>
+          ${isSelected ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-900 text-white shrink-0">Dipilih</span>' : ''}
+        </button>`;
+      }).join('');
+    }
+
+    function openSppgDropdown() {
+      const dd = document.getElementById('inp-sppg-dropdown');
+      const search = document.getElementById('inp-sppg-search');
+      if (!dd) return;
+      renderSppgDropdownItems('');
+      dd.classList.remove('hidden');
+      if (search) search.select();
+    }
+
+    function closeSppgDropdown(restoreLabel = false) {
+      const dd = document.getElementById('inp-sppg-dropdown');
+      if (dd) dd.classList.add('hidden');
+      if (restoreLabel) {
+        const curId = String(document.getElementById('inp-sppg-select')?.value || '');
+        const m = state.master.find(x => String(x.ID_SPPG) === curId);
+        const search = document.getElementById('inp-sppg-search');
+        if (search) search.value = m ? formatSppgLabel(m) : '';
+      }
+    }
+
+    function toggleSppgDropdown() {
+      const dd = document.getElementById('inp-sppg-dropdown');
+      if (!dd) return;
+      if (dd.classList.contains('hidden')) openSppgDropdown();
+      else closeSppgDropdown(true);
+    }
+
+    function filterSppgDropdown() {
+      const dd = document.getElementById('inp-sppg-dropdown');
+      const search = document.getElementById('inp-sppg-search');
+      if (!dd || !search) return;
+      renderSppgDropdownItems(search.value);
+      dd.classList.remove('hidden');
+    }
+
+    function clearSppgSearch() {
+      const search = document.getElementById('inp-sppg-search');
+      if (search) {
+        search.value = '';
+        search.focus();
+      }
+      renderSppgDropdownItems('');
+      const dd = document.getElementById('inp-sppg-dropdown');
+      if (dd) dd.classList.remove('hidden');
+    }
+
+    function selectSppgFromDropdown(id) {
+      const sel = document.getElementById('inp-sppg-select');
+      const search = document.getElementById('inp-sppg-search');
+      const m = state.master.find(x => String(x.ID_SPPG) === String(id));
+      if (sel) sel.value = id;
+      if (search) search.value = m ? formatSppgLabel(m) : '';
+      closeSppgDropdown(false);
+      onSelectSppgForInput();
+    }
+
+    document.addEventListener('click', (ev) => {
+      const wrap = document.getElementById('sppg-combobox-wrap');
+      if (wrap && !wrap.contains(ev.target)) {
+        closeSppgDropdown(true);
+      }
+    });
+
+    function populateInputSppgDropdown(selectedId = '') {
+      const sel = document.getElementById('inp-sppg-select');
+      const search = document.getElementById('inp-sppg-search');
+      const cur = selectedId || sel.value;
+      if (cur && state.master.some(m => String(m.ID_SPPG) === String(cur))) {
+        sel.value = cur;
+      } else if (state.master.length && !cur) {
+        sel.value = state.master[0].ID_SPPG;
+      } else if (!state.master.length) {
+        sel.value = '';
+      }
+      const m = state.master.find(x => String(x.ID_SPPG) === String(sel.value));
+      if (search) search.value = m ? formatSppgLabel(m) : '';
+      renderSppgDropdownItems('');
+      onSelectSppgForInput();
+    }
+    function openSppgInInput(id) { switchMenu('input'); populateInputSppgDropdown(id); }
+
+    function onSelectSppgForInput() {
+      const id = document.getElementById('inp-sppg-select').value;
+      const master = state.master.find(m => String(m.ID_SPPG) === String(id));
+      window.currentSppg = master || null;
+      const strip = document.getElementById('sppg-identity-strip');
+      if (!master) { strip.innerHTML = `<div class="col-span-6 text-slate-400">Pilih SPPG untuk melihat identitas master.</div>`; renderHistoryTable([]); setFormEditMode(true, true); return; }
+      const pmVal = pickMasterNumber(master, ['Jumlah_PM', 'jumlah_pm', 'Jumlah PM', 'pm']) ?? 0;
+      const ltVal = pickMasterNumber(master, ['Luas_Tanah_m2', 'luas_tanah_m2', 'Luas_Tanah', 'Luas Tanah (m²)']) ?? 0;
+      const lbVal = pickMasterNumber(master, ['Luas_Bangunan_m2', 'luas_bangunan_m2', 'Luas_Bangunan', 'Luas Bangunan (m²)']) ?? 0;
+      strip.innerHTML = `<div><span class="text-slate-400 block">ID SPPG</span><b>${escapeHtml(master.ID_SPPG || '-')}</b></div><div><span class="text-slate-400 block">Nama Mitra/Yayasan</span><b>${escapeHtml(master.Jenis_SPPG || master.Nama_Mitra_Yayasan || '-')}</b></div><div><span class="text-slate-400 block">Nama Kepala SPPG</span><b id="strip-kepala-val">${escapeHtml(master.Nama_Kepala_SPPG || '-')}</b></div><div><span class="text-slate-400 block">Kontak</span><b>${escapeHtml(master.Kontak || '-')}</b></div><div><span class="text-slate-400 block">Sasaran PM</span><b id="strip-pm-val">${Number(pmVal).toLocaleString('id-ID')} / hari</b></div><div><span class="text-slate-400 block">Luas T / B</span><b>${ltVal} / ${lbVal} m²</b></div>`;
+      const recs = state.assessments.filter(r => String(r.ID_SPPG) === String(id)).sort((a,b) => Number(b.Versi||1) - Number(a.Versi||1));
+      renderHistoryTable(recs);
+      if (recs.length) { fillFormFromRecord(recs[0]); syncKepalaFromMaster(master, false); syncPmFromMaster(master, false); syncLuasanFromMaster(master, false); setFormEditMode(false, false); }
+      else { resetAssessmentForm(); syncKepalaFromMaster(master, true); syncPmFromMaster(master, true); syncLuasanFromMaster(master, true); setFormEditMode(true, true); }
+    }
+
+    function resetAssessmentForm() {
+      state.activeRecord = null;
+      setV('inp-tanggal', new Date().toISOString().slice(0,10));
+      setV('inp-verifikator',''); setV('inp-instansi',''); setV('inp-alasan','Input awal (Versi 1)'); setV('inp-catatan','');
+      document.querySelectorAll('#indicators-container input[type="text"], #indicators-container input[type="number"], #indicators-container input[type="date"]').forEach(el => el.value = '');
+      document.querySelectorAll('#indicators-container input[type="checkbox"]').forEach(el => el.checked = false);
+      setR('i01_slhs','Tidak'); setR('i01_halal','Tidak'); setR('i01_pbg','Tidak'); setR('i01_slf','Tidak');
+      setR('i02_ks_ada','Tidak'); setR('i02_gz_ada','Tidak'); setR('i02_keu_ada','Tidak'); setR('i03_ada','Tidak');
+      setR('i06_c_ok','Tidak'); setR('i06_f_ok','Tidak'); setR('i06_all_ok','Tidak'); setR('i07_ok','Tidak');
+      setR('i08_ipal','Tidak'); setR('i08_gt','Tidak'); setR('i09_ada','Tidak');
+      setR('i10_waktu','Tidak'); setR('i10_larangan','Tidak'); setR('i11_jenis','BGN');
+      setR('i12_kering','Tidak'); setR('i12_basah','Tidak'); setR('i14_ok','Tidak'); setR('i14_tipe','IP Cam');
+      syncKepalaFromMaster(window.currentSppg, true);
+      syncPmFromMaster(window.currentSppg, true);
+      syncLuasanFromMaster(window.currentSppg, true);
+      recalcLiveScore();
+    }
+
+    function fillFormFromRecord(rec) {
+      state.activeRecord = rec;
+      setV('inp-tanggal', String(rec.Tanggal_Penilaian||'').slice(0,10) || new Date().toISOString().slice(0,10));
+      setV('inp-verifikator', rec.Nama_Verifikator||''); setV('inp-instansi', rec.Instansi_Verifikator||'');
+      setV('inp-alasan', rec.Alasan_Revisi||''); setV('inp-catatan', rec.Catatan_Rekomendasi||'');
+      INDICATORS.forEach(ind => { setV(`val-${ind.code}`, rec[`Ind_${ind.code}_Nilai`]||''); setV(`link-${ind.code}`, rec[`Ind_${ind.code}_Bukti`]||''); });
+      syncKepalaFromMaster(window.currentSppg, false);
+      syncPmFromMaster(window.currentSppg, false);
+      syncLuasanFromMaster(window.currentSppg, false);
+      recalcLiveScore();
+    }
+
+    function setFormEditMode(editable, isNew) {
+      const canEdit = isNew ? true : Boolean(editable);
+      state.isEditing = canEdit;
+      const badge = document.getElementById('form-mode-badge'), btnEdit = document.getElementById('btn-edit-record'), btnSave = document.getElementById('btn-save-record');
+      if (isNew) { badge.textContent='Mode Input Baru'; badge.className='px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800'; btnEdit.classList.add('hidden'); btnSave.classList.remove('hidden'); }
+      else if (canEdit) { const nv=(Number(state.activeRecord?.Versi||1))+1; badge.textContent=`Mode Edit (Versi ${nv})`; badge.className='px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-900'; btnEdit.classList.add('hidden'); btnSave.classList.remove('hidden'); }
+      else { badge.textContent=`Mode Baca (Versi ${state.activeRecord?.Versi||1})`; badge.className='px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-100 text-blue-900'; btnEdit.classList.remove('hidden'); btnSave.classList.add('hidden'); }
+      document.querySelectorAll('.ind-field, #inp-tanggal, #inp-verifikator, #inp-instansi, #inp-alasan, #inp-catatan').forEach(el => { el.disabled = !canEdit; el.classList.toggle('bg-slate-50', !canEdit); });
+      syncKepalaFromMaster(window.currentSppg, false);
+      syncPmFromMaster(window.currentSppg, false);
+      syncLuasanFromMaster(window.currentSppg, false);
+      syncGudangControls();
+    }
+    function enableEditMode() { if (!state.activeRecord) return; setV('inp-alasan',''); setFormEditMode(true,false); document.getElementById('inp-alasan').focus(); }
+
+    function renderHistoryTable(records) {
+      document.getElementById('history-count').textContent = `${records.length} versi`;
+      const tbody = document.getElementById('history-table-body');
+      if (!records.length) { tbody.innerHTML = `<tr><td colspan="7" class="py-5 text-center text-slate-400">Belum ada riwayat penilaian.</td></tr>`; return; }
+      tbody.innerHTML = records.map(r => { const g=calcGrade(r.Total_Skor); return `<tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-bold">v${escapeHtml(r.Versi||1)}</td><td class="py-2.5 px-3">${escapeHtml(String(r.Tanggal_Penilaian||'').slice(0,10))}</td><td class="py-2.5 px-3">${escapeHtml(r.Nama_Verifikator||'-')}</td><td class="py-2.5 px-3 text-right font-bold">${Number(r.Total_Skor||0).toFixed(1)}%</td><td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${g.badge}">${g.grade}</span></td><td class="py-2.5 px-3">${escapeHtml(r.Alasan_Revisi||'-')}</td><td class="py-2.5 px-3 text-right"><button onclick='loadHistoryVersion(${JSON.stringify(r.ID_Penilaian||'')}, ${Number(r.Versi||1)})' class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold cursor-pointer">Lihat</button></td></tr>`; }).join('');
+    }
+    function loadHistoryVersion(idPen, ver) {
+      const idS = document.getElementById('inp-sppg-select').value;
+      const rec = state.assessments.find(r => String(r.ID_SPPG)===String(idS) && (idPen?String(r.ID_Penilaian)===String(idPen):Number(r.Versi)===Number(ver)));
+      if (!rec) return; fillFormFromRecord(rec); setFormEditMode(false,false); showToast(`Menampilkan Versi ${rec.Versi}.`, 'info');
+    }
+
+    async function saveAssessment() {
+      const idS = document.getElementById('inp-sppg-select').value;
+      const master = state.master.find((m) => String(m.ID_SPPG) === String(idS));
+      if (!master) return showToast('Pilih SPPG terlebih dahulu.', 'warn');
+      const ver = iv('inp-verifikator');
+      const tgl = iv('inp-tanggal');
+      if (!ver || !tgl) return showToast('Tanggal penilaian dan verifikator wajib diisi.', 'warn');
+
+      const existing = state.assessments.filter((r) => String(r.ID_SPPG) === String(idS));
+      const nextVer = existing.length ? Math.max(...existing.map((r) => Number(r.Versi || 1))) + 1 : 1;
+      const alasan = iv('inp-alasan');
+      if (nextVer > 1 && !alasan) return showToast('Isi alasan revisi sebelum menyimpan.', 'warn');
+
+      const cleanId = String(master.ID_SPPG || master.id_sppg || idS || '')
+        .replace(/[^A-Za-z0-9]/g, '')
+        .toUpperCase()
+        .trim();
+      let total = 0;
+      const record = {
+        ID_SPPG: cleanId,
+        id_sppg: cleanId,
+        Nama_SPPG: master.Nama_SPPG || master.nama_sppg || '',
+        Versi: nextVer,
+        Tanggal_Penilaian: tgl,
+        Nama_Verifikator: ver,
+        Instansi_Verifikator: iv('inp-instansi'),
+        Alasan_Revisi: alasan || (nextVer === 1 ? 'Input awal (Versi 1)' : 'Revisi data'),
+        Catatan_Rekomendasi: iv('inp-catatan')
+      };
+      INDICATORS.forEach((ind) => {
+        const ev = evaluateIndicator(ind);
+        total += ev.score;
+        record[`Ind_${ind.code}_Skor`] = ev.score;
+        record[`Ind_${ind.code}_Nilai`] = iv(`val-${ind.code}`) || ev.summary;
+        record[`Ind_${ind.code}_Bukti`] = ev.bukti;
+      });
+      const gi = calcGrade(total);
+      record.Total_Skor = Number(total.toFixed(2));
+      record.Grade = gi.grade;
+      record.Status_Kelayakan = gi.label;
+
+      try {
+        await apiPost({
+          action: 'savePenilaian',
+          mode: nextVer === 1 ? 'create' : 'revise',
+          id_sppg: cleanId,
+          record
+        });
+
+        const kepalaInput = iv('i02_ks_nama');
+        const kepalaSync = kepalaInput || String(master.Nama_Kepala_SPPG || '').trim();
+        const pmInput = pickMasterNumber({ v: iv('i07_pm') }, ['v']);
+        const pmSync = pmInput !== null ? pmInput : (pickMasterNumber(master, ['Jumlah_PM', 'jumlah_pm', 'Jumlah PM', 'pm']) ?? 0);
+        const ltInput = pickMasterNumber({ v: iv('i11_lt') }, ['v']);
+        const lbInput = pickMasterNumber({ v: iv('i11_lb') }, ['v']);
+        const ltSync = ltInput !== null ? ltInput : (pickMasterNumber(master, ['Luas_Tanah_m2', 'Luas_Tanah']) ?? 0);
+        const lbSync = lbInput !== null ? lbInput : (pickMasterNumber(master, ['Luas_Bangunan_m2', 'Luas_Bangunan']) ?? 0);
+
+        let syncedMaster = true;
+        try {
+          await apiPost({
+            action: 'upsertMasterSppg',
+            source: 'assessment_sync',
+            items: [{
+              ...master,
+              ID_SPPG: cleanId,
+              Nama_Kepala_SPPG: kepalaSync,
+              Jumlah_PM: pmSync,
+              Luas_Tanah: ltSync,
+              Luas_Bangunan: lbSync,
+              Luas_Tanah_m2: ltSync,
+              Luas_Bangunan_m2: lbSync
+            }]
+          });
+        } catch (syncErr) {
+          syncedMaster = false;
+          console.warn('Sinkronisasi balik Master SPPG gagal:', syncErr);
+        }
+
+        showToast(
+          syncedMaster
+            ? `Tersimpan Versi ${nextVer} (${record.Total_Skor}%, Grade ${record.Grade}) & tersinkron ke Master SPPG.`
+            : `Tersimpan Versi ${nextVer} (${record.Total_Skor}%, Grade ${record.Grade}), namun sync Master SPPG gagal.`,
+          syncedMaster ? 'success' : 'warn'
+        );
+        await syncAllData();
+        openSppgInInput(master.ID_SPPG);
+      } catch (e) {
+        showToast(`Gagal menyimpan: ${e.message}`, 'error');
+      }
+    }
+
+    function printBgnForm() {
+      const idS = document.getElementById('inp-sppg-select').value, master = state.master.find(m=>String(m.ID_SPPG)===String(idS));
+      if (!master) return showToast('Pilih SPPG terlebih dahulu.', 'warn');
+      let total = 0;
+      const rows = INDICATORS.map(ind => {
+        const ev = evaluateIndicator(ind); total += ev.score;
+        return `<tr><td class="border border-slate-800 px-2 py-1.5 text-center">${ind.no}</td><td class="border border-slate-800 px-2 py-1.5">${escapeHtml(ind.name)}</td><td class="border border-slate-800 px-2 py-1.5 text-xs">${escapeHtml(iv(`val-${ind.code}`)||ev.summary)}</td><td class="border border-slate-800 px-2 py-1.5 text-right font-bold">${ev.score} / ${ind.bobot}%</td><td class="border border-slate-800 px-2 py-1.5 text-xs break-all">${escapeHtml(ev.bukti||'-')}</td></tr>`;
+      }).join('');
+      const gi = calcGrade(total);
+      document.getElementById('print-bgn-area').innerHTML = `
+        <div class="border-b-2 border-slate-900 pb-3 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3"><img src="logo-purwakarta.png" alt="Logo" class="w-12 h-12 object-contain" /><div><div class="text-xs font-bold uppercase">Pemda Kabupaten Purwakarta • Satgas Percepatan MBG</div><h2 class="text-lg font-extrabold">FORMULIR PENILAIAN KELAYAKAN OPERASIONAL SPPG</h2></div></div>
+          <div class="text-right text-xs"><div><b>Versi:</b> v${escapeHtml(state.activeRecord?.Versi||1)}</div><div><b>Tanggal:</b> ${escapeHtml(iv('inp-tanggal')||'-')}</div></div>
+        </div>
+        <table class="w-full text-xs border-collapse border border-slate-800"><thead><tr class="bg-slate-100"><th class="border border-slate-800 px-2 py-1.5">No</th><th class="border border-slate-800 px-2 py-1.5">Indikator</th><th class="border border-slate-800 px-2 py-1.5">Data / Ringkasan</th><th class="border border-slate-800 px-2 py-1.5 text-right">Skor</th><th class="border border-slate-800 px-2 py-1.5">Bukti</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="text-xs border border-slate-800 p-3"><b>Total Skor:</b> ${total.toFixed(1)}% — <b>Grade ${gi.grade}</b> (${escapeHtml(gi.label)})<br/><b>Catatan:</b> ${escapeHtml(iv('inp-catatan')||'-')}</div>`;
+      window.print();
+    }
+
+    function renderReport() {
+      const gf = document.getElementById('rep-filter-grade').value, latestMap = getLatestAssessmentsMap();
+      const items = state.master.map(m=>({master:m, latest:latestMap.get(String(m.ID_SPPG||''))})).filter(x=>x.latest && (!gf||x.latest.Grade===gf));
+      const tindak = items.filter(x=>x.latest.Grade!=='A').length;
+      document.getElementById('print-report-area').innerHTML = `
+        <div class="flex items-center justify-between border-b-2 border-slate-900 pb-3">
+          <div class="flex items-center gap-3"><img src="logo-purwakarta.png" alt="Logo" class="w-12 h-12 object-contain" /><div><div class="text-xs font-bold uppercase text-slate-500">Pemda Kabupaten Purwakarta • Satgas Percepatan MBG</div><h3 class="text-lg font-extrabold text-slate-900">REKAPITULASI KELAYAKAN OPERASIONAL SPPG</h3></div></div>
+          <div class="text-right text-xs"><div><b>Jumlah SPPG:</b> ${items.length}</div><div><b>Perlu Tindak Lanjut:</b> ${tindak}</div></div>
+        </div>
+        <div class="overflow-x-auto"><table class="w-full text-xs border-collapse border border-slate-300"><thead><tr class="bg-slate-100"><th class="border p-2">No</th><th class="border p-2">ID</th><th class="border p-2">Nama SPPG</th><th class="border p-2">Kecamatan</th><th class="border p-2 text-right">PM/Hari</th><th class="border p-2 text-right">Skor</th><th class="border p-2 text-center">Grade</th><th class="border p-2">Status</th></tr></thead><tbody>${items.map((x,i)=>`<tr><td class="border p-2 text-center">${i+1}</td><td class="border p-2 font-mono">${escapeHtml(x.master.ID_SPPG)}</td><td class="border p-2 font-semibold">${escapeHtml(x.master.Nama_SPPG)}</td><td class="border p-2">${escapeHtml(x.master.Kecamatan||'-')}</td><td class="border p-2 text-right">${Number(x.master.Jumlah_PM||0).toLocaleString('id-ID')}</td><td class="border p-2 text-right font-bold">${Number(x.latest.Total_Skor||0).toFixed(1)}%</td><td class="border p-2 text-center font-bold">${escapeHtml(x.latest.Grade)}</td><td class="border p-2">${x.latest.Grade==='A'?'Layak':'Perlu Tindak Lanjut'}</td></tr>`).join('') || `<tr><td colspan="8" class="py-6 text-center text-slate-400">Belum ada data penilaian.</td></tr>`}</tbody></table></div>`;
+    }
+
+    function exportReportCsv() {
+      const latestMap = getLatestAssessmentsMap();
+      const rows = state.master.map(m=>({m,r:latestMap.get(String(m.ID_SPPG||''))})).filter(x=>x.r).map(({m,r})=>({ ID_SPPG:m.ID_SPPG, Nama_SPPG:m.Nama_SPPG, Jenis_SPPG:m.Jenis_SPPG, Kecamatan:m.Kecamatan, Jumlah_PM:m.Jumlah_PM, Versi:r.Versi, Total_Skor:r.Total_Skor, Grade:r.Grade, Status:r.Grade==='A'?'Layak':'Perlu Tindak Lanjut' }));
+      const ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Rekap_SPPG'); XLSX.writeFile(wb, 'Rekap_Kelayakan_SPPG.xlsx');
+    }
+
+    buildIndicatorCards();
+    renderDashboard();
+    if (getApiUrl()) updateApiBadge(false, 'API: Menghubungkan...');
+  </script>
+</body>
+</html>
