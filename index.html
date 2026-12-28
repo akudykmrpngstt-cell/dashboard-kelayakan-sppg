@@ -1358,31 +1358,24 @@
       const instansi = iv('inp-instansi') || state.activeRecord?.Instansi_Verifikator || '';
       const tglPenilaian = iv('inp-tanggal') || String(state.activeRecord?.Tanggal_Penilaian || '').slice(0, 10) || '-';
       document.getElementById('print-bgn-area').innerHTML = `
-        <div class="border-b-4 border-blue-950 pb-3 flex items-center justify-between gap-4 bg-gradient-to-r from-blue-950 via-blue-900 to-emerald-800 text-white px-4 py-3 rounded-t-lg">
-          <div class="flex items-center gap-3"><img src="logo-purwakarta.png" alt="Logo" class="w-12 h-12 object-contain bg-white rounded-lg p-1 shrink-0" /><div><div class="text-xs font-bold uppercase tracking-wide text-emerald-200">Pemda Kabupaten Purwakarta • Satgas Percepatan MBG</div><h2 class="text-lg font-extrabold tracking-tight">HASIL PENILAIAN KELAYAKAN OPERASIONAL SPPG</h2></div></div>
-          <div class="text-right text-xs bg-white/15 px-3 py-1.5 rounded-md border border-white/25"><div><b>Versi:</b> v${escapeHtml(state.activeRecord?.Versi||1)}</div><div><b>Tanggal Penilaian:</b> ${escapeHtml(tglPenilaian)}</div></div>
+        <div class="border-b-2 border-slate-900 pb-3 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3"><img src="logo-purwakarta.png" alt="Logo" class="w-12 h-12 object-contain" /><div><div class="text-xs font-bold uppercase text-slate-700">Pemda Kabupaten Purwakarta • Satgas Percepatan MBG</div><h2 class="text-lg font-extrabold text-slate-950">HASIL PENILAIAN KELAYAKAN OPERASIONAL SPPG</h2></div></div>
+          <div class="text-right text-xs text-slate-800"><div><b>Versi:</b> v${escapeHtml(state.activeRecord?.Versi||1)}</div><div><b>Tanggal Penilaian:</b> ${escapeHtml(tglPenilaian)}</div></div>
         </div>
-        <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs border border-blue-900/40 border-t-0 p-3 bg-blue-50/70">
+        <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs border border-blue-900/40 p-3 bg-blue-50/70">
           <div><span class="text-blue-900 font-semibold">Nama SPPG:</span> <b class="text-slate-900">${escapeHtml(namaSppg)}</b> <span class="text-slate-600">(${escapeHtml(master.ID_SPPG || '-')})</span></div>
           <div><span class="text-blue-900 font-semibold">Tanggal Penilaian:</span> <b class="text-slate-900">${escapeHtml(tglPenilaian)}</b></div>
           <div><span class="text-blue-900 font-semibold">Nama Kepala SPPG:</span> <b class="text-slate-900">${escapeHtml(kepalaSppg)}</b></div>
           <div><span class="text-blue-900 font-semibold">Nama Penilai / Verifikator:</span> <b class="text-slate-900">${escapeHtml(verifikator)}</b>${instansi ? ` <span class="text-slate-600">(${escapeHtml(instansi)})</span>` : ''}</div>
           <div class="col-span-2"><span class="text-blue-900 font-semibold">Alamat SPPG:</span> <b class="text-slate-900">${escapeHtml(alamatSppg)}</b></div>
         </div>
-        <table class="w-full text-xs border-collapse border border-slate-400"><thead><tr class="bg-blue-950 text-white"><th class="border border-blue-950 px-2 py-2">No</th><th class="border border-blue-950 px-2 py-2">Indikator</th><th class="border border-blue-950 px-2 py-2">Data / Ringkasan</th><th class="border border-blue-950 px-2 py-2 text-right">Skor</th><th class="border border-blue-950 px-2 py-2">Bukti</th></tr></thead><tbody>${rows}</tbody></table>
+        <table class="w-full text-xs border-collapse border border-slate-400"><thead><tr class="bg-blue-950 text-white"><th class="border border-blue-950 px-2 py-2 text-center">No</th><th class="border border-blue-950 px-2 py-2 text-center">Indikator</th><th class="border border-blue-950 px-2 py-2 text-center">Data / Ringkasan</th><th class="border border-blue-950 px-2 py-2 text-center">Skor</th><th class="border border-blue-950 px-2 py-2 text-center">Bukti</th></tr></thead><tbody>${rows}</tbody></table>
         <div class="text-xs border-l-4 border border-slate-300 p-3 rounded-r-md ${gradeBanner}"><b>Total Skor:</b> ${total.toFixed(1)}% — <b>Grade ${gi.grade}</b> (${escapeHtml(gi.label)})<br/><span class="text-slate-800"><b>Catatan:</b> ${escapeHtml(iv('inp-catatan')||'-')}</span></div>
-        <div class="grid grid-cols-2 gap-8 pt-6 text-xs text-slate-800 break-inside-avoid">
-          <div class="text-center border border-slate-300 rounded-lg p-3 bg-slate-50/70">
-            <div class="text-slate-600">Penilai / Verifikator,</div>
-            <div class="font-semibold text-blue-950 mb-14">Satgas Percepatan MBG</div>
-            <div class="font-bold underline decoration-slate-500">${escapeHtml(verifikator)}</div>
-            <div class="text-[11px] text-slate-500">${instansi ? escapeHtml(instansi) : 'Petugas Verifikasi Lapangan'}</div>
-          </div>
-          <div class="text-center border border-emerald-700/30 rounded-lg p-3 bg-emerald-50/50">
-            <div class="text-slate-600">Mengetahui &amp; Mengesahkan,</div>
-            <div class="font-semibold text-emerald-950 mb-14">Ketua Satgas MBG Kabupaten Purwakarta</div>
+        <div class="flex justify-end pt-6 text-xs text-slate-800 break-inside-avoid">
+          <div class="w-full max-w-sm text-center">
+            <div class="font-bold text-slate-900 mb-24">Kepala SATGAS MBG Kabupaten Purwakarta</div>
             <div class="font-bold underline decoration-slate-500">( dr.H. AGUNG DARWIS SURIAATMADJA, M.Kes. )</div>
-            <div class="text-[11px] text-slate-500">NIP.196902272003121003</div>
+            <div class="text-[11px] text-slate-600 mt-0.5">NIP. 196902272003121003</div>
           </div>
         </div>`;
       window.print();
