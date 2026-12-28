@@ -1342,10 +1342,23 @@
         return `<tr><td class="border border-slate-800 px-2 py-1.5 text-center">${ind.no}</td><td class="border border-slate-800 px-2 py-1.5">${escapeHtml(ind.name)}</td><td class="border border-slate-800 px-2 py-1.5 text-xs">${escapeHtml(iv(`val-${ind.code}`)||ev.summary)}</td><td class="border border-slate-800 px-2 py-1.5 text-right font-bold">${ev.score} / ${ind.bobot}%</td><td class="border border-slate-800 px-2 py-1.5 text-xs break-all">${escapeHtml(ev.bukti||'-')}</td></tr>`;
       }).join('');
       const gi = calcGrade(total);
+      const namaSppg = master.Nama_SPPG || master.nama_sppg || '-';
+      const kepalaSppg = iv('i02_ks_nama') || master.Nama_Kepala_SPPG || master.nama_kepala_sppg || '-';
+      const alamatSppg = master.Alamat_Lengkap || master.alamat_lengkap || master.Alamat || '-';
+      const verifikator = iv('inp-verifikator') || state.activeRecord?.Nama_Verifikator || '-';
+      const instansi = iv('inp-instansi') || state.activeRecord?.Instansi_Verifikator || '';
+      const tglPenilaian = iv('inp-tanggal') || String(state.activeRecord?.Tanggal_Penilaian || '').slice(0, 10) || '-';
       document.getElementById('print-bgn-area').innerHTML = `
         <div class="border-b-2 border-slate-900 pb-3 flex items-center justify-between gap-4">
           <div class="flex items-center gap-3"><img src="logo-purwakarta.png" alt="Logo" class="w-12 h-12 object-contain" /><div><div class="text-xs font-bold uppercase">Pemda Kabupaten Purwakarta • Satgas Percepatan MBG</div><h2 class="text-lg font-extrabold">FORMULIR PENILAIAN KELAYAKAN OPERASIONAL SPPG</h2></div></div>
-          <div class="text-right text-xs"><div><b>Versi:</b> v${escapeHtml(state.activeRecord?.Versi||1)}</div><div><b>Tanggal:</b> ${escapeHtml(iv('inp-tanggal')||'-')}</div></div>
+          <div class="text-right text-xs"><div><b>Versi:</b> v${escapeHtml(state.activeRecord?.Versi||1)}</div><div><b>Tanggal Penilaian:</b> ${escapeHtml(tglPenilaian)}</div></div>
+        </div>
+        <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs border border-slate-800 p-3 bg-slate-50">
+          <div><span class="text-slate-600">Nama SPPG:</span> <b>${escapeHtml(namaSppg)}</b> <span class="text-slate-500">(${escapeHtml(master.ID_SPPG || '-')})</span></div>
+          <div><span class="text-slate-600">Tanggal Penilaian:</span> <b>${escapeHtml(tglPenilaian)}</b></div>
+          <div><span class="text-slate-600">Nama Kepala SPPG:</span> <b>${escapeHtml(kepalaSppg)}</b></div>
+          <div><span class="text-slate-600">Nama Penilai / Verifikator:</span> <b>${escapeHtml(verifikator)}</b>${instansi ? ` <span class="text-slate-500">(${escapeHtml(instansi)})</span>` : ''}</div>
+          <div class="col-span-2"><span class="text-slate-600">Alamat SPPG:</span> <b>${escapeHtml(alamatSppg)}</b></div>
         </div>
         <table class="w-full text-xs border-collapse border border-slate-800"><thead><tr class="bg-slate-100"><th class="border border-slate-800 px-2 py-1.5">No</th><th class="border border-slate-800 px-2 py-1.5">Indikator</th><th class="border border-slate-800 px-2 py-1.5">Data / Ringkasan</th><th class="border border-slate-800 px-2 py-1.5 text-right">Skor</th><th class="border border-slate-800 px-2 py-1.5">Bukti</th></tr></thead><tbody>${rows}</tbody></table>
         <div class="text-xs border border-slate-800 p-3"><b>Total Skor:</b> ${total.toFixed(1)}% — <b>Grade ${gi.grade}</b> (${escapeHtml(gi.label)})<br/><b>Catatan:</b> ${escapeHtml(iv('inp-catatan')||'-')}</div>`;
