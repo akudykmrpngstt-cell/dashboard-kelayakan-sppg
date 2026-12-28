@@ -206,8 +206,9 @@
                 <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
                   <th class="py-3 px-3">ID SPPG</th>
                   <th class="py-3 px-3">Nama SPPG</th>
-                  <th class="py-3 px-3">Jenis</th>
+                  <th class="py-3 px-3">Nama Mitra/Yayasan</th>
                   <th class="py-3 px-3">Kecamatan</th>
+                  <th class="py-3 px-3">Alamat Lengkap</th>
                   <th class="py-3 px-3 text-right">PM/Hari</th>
                   <th class="py-3 px-3 text-right">Skor</th>
                   <th class="py-3 px-3 text-center">Grade</th>
@@ -276,6 +277,7 @@
                   <th class="py-3 px-3">Nama Mitra/Yayasan</th>
                   <th class="py-3 px-3">Kecamatan</th>
                   <th class="py-3 px-3">Desa/Kel.</th>
+                  <th class="py-3 px-3">Alamat Lengkap</th>
                   <th class="py-3 px-3 text-right">PM/Hari</th>
                   <th class="py-3 px-3 text-right">Luas T/B (m²)</th>
                   <th class="py-3 px-3">Kepala SPPG</th>
@@ -544,7 +546,7 @@
         if (jf && String(m.Jenis_SPPG || '') !== jf) return false;
         const r = latestMap.get(String(m.ID_SPPG || ''));
         if (gf && (!r || String(r.Grade || '') !== gf)) return false;
-        if (q && !`${m.ID_SPPG} ${m.Nama_SPPG} ${m.Kecamatan} ${m.Kab_Kota}`.toLowerCase().includes(q)) return false;
+        if (q && !`${m.ID_SPPG} ${m.Nama_SPPG} ${m.Jenis_SPPG || m.Nama_Mitra_Yayasan || ''} ${m.Kecamatan || ''} ${m.Alamat_Lengkap || m.alamat_lengkap || m.Alamat || ''} ${m.Kab_Kota || ''}`.toLowerCase().includes(q)) return false;
         return true;
       });
       const assessed = rows.map(m => latestMap.get(String(m.ID_SPPG || ''))).filter(Boolean);
@@ -571,22 +573,25 @@
       }).join('');
 
       const tbody = document.getElementById('dash-table-body');
-      if (!rows.length) { tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">Belum ada data SPPG yang cocok dengan filter.</td></tr>`; return; }
+      if (!rows.length) { tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-400">Belum ada data SPPG yang cocok dengan filter.</td></tr>`; return; }
       tbody.innerHTML = rows.map(m => {
         const id = String(m.ID_SPPG||''), r = latestMap.get(id), gi = r ? calcGrade(r.Total_Skor) : null;
-        return `<tr class="hover:bg-slate-50"><td class="py-3 px-3 font-mono text-xs">${escapeHtml(id)}</td><td class="py-3 px-3 font-semibold">${escapeHtml(m.Nama_SPPG)}</td><td class="py-3 px-3">${escapeHtml(m.Jenis_SPPG)}</td><td class="py-3 px-3">${escapeHtml(m.Kecamatan||'-')}</td><td class="py-3 px-3 text-right">${Number(m.Jumlah_PM||0).toLocaleString('id-ID')}</td><td class="py-3 px-3 text-right font-bold">${r?Number(r.Total_Skor||0).toFixed(1)+'%':'-'}</td><td class="py-3 px-3 text-center">${gi?`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${gi.badge}">${gi.grade}</span>`:'-'}</td><td class="py-3 px-3 text-xs">${r?(r.Grade==='A'?'Layak':'Perlu Tindak Lanjut'):'Belum Dinilai'}</td><td class="py-3 px-3 text-center text-xs">${r?`v${r.Versi||1}`:'-'}</td><td class="py-3 px-3 text-right"><button onclick="openSppgInInput('${escapeHtml(id)}')" class="px-3 py-1.5 rounded-lg bg-blue-950 text-white text-xs font-semibold cursor-pointer">${r?'Buka':'Nilai'}</button></td></tr>`;
+        const mitra = m.Jenis_SPPG || m.Nama_Mitra_Yayasan || '-';
+        const alamat = m.Alamat_Lengkap || m.alamat_lengkap || m.Alamat || '-';
+        return `<tr class="hover:bg-slate-50"><td class="py-3 px-3 font-mono text-xs">${escapeHtml(id)}</td><td class="py-3 px-3 font-semibold">${escapeHtml(m.Nama_SPPG)}</td><td class="py-3 px-3 text-xs">${escapeHtml(mitra)}</td><td class="py-3 px-3 text-xs">${escapeHtml(m.Kecamatan||'-')}</td><td class="py-3 px-3 text-xs min-w-[200px]">${escapeHtml(alamat)}</td><td class="py-3 px-3 text-right">${Number(m.Jumlah_PM||0).toLocaleString('id-ID')}</td><td class="py-3 px-3 text-right font-bold">${r?Number(r.Total_Skor||0).toFixed(1)+'%':'-'}</td><td class="py-3 px-3 text-center">${gi?`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${gi.badge}">${gi.grade}</span>`:'-'}</td><td class="py-3 px-3 text-xs">${r?(r.Grade==='A'?'Layak':'Perlu Tindak Lanjut'):'Belum Dinilai'}</td><td class="py-3 px-3 text-center text-xs">${r?`v${r.Versi||1}`:'-'}</td><td class="py-3 px-3 text-right"><button onclick="openSppgInInput('${escapeHtml(id)}')" class="px-3 py-1.5 rounded-lg bg-blue-950 text-white text-xs font-semibold cursor-pointer">${r?'Buka':'Nilai'}</button></td></tr>`;
       }).join('');
     }
 
     function renderMasterTable() {
       const q = (document.getElementById('master-search').value||'').toLowerCase().trim(), latestMap = getLatestAssessmentsMap();
-      const rows = state.master.filter(m => !q || `${m.ID_SPPG} ${m.Nama_SPPG} ${m.Jenis_SPPG || m.Nama_Mitra_Yayasan || ''} ${m.Kecamatan || ''} ${m.Desa_Kelurahan || ''} ${m.Nama_Kepala_SPPG || ''}`.toLowerCase().includes(q));
+      const rows = state.master.filter(m => !q || `${m.ID_SPPG} ${m.Nama_SPPG} ${m.Jenis_SPPG || m.Nama_Mitra_Yayasan || ''} ${m.Kecamatan || ''} ${m.Desa_Kelurahan || ''} ${m.Alamat_Lengkap || m.alamat_lengkap || ''} ${m.Nama_Kepala_SPPG || ''}`.toLowerCase().includes(q));
       document.getElementById('master-count').textContent = state.master.length;
       const tbody = document.getElementById('master-table-body');
-      if (!rows.length) { tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-400">Belum ada data SPPG.</td></tr>`; return; }
+      if (!rows.length) { tbody.innerHTML = `<tr><td colspan="12" class="py-8 text-center text-slate-400">Belum ada data SPPG.</td></tr>`; return; }
       tbody.innerHTML = rows.map((m, idx) => {
         const r = latestMap.get(String(m.ID_SPPG||''));
         const mitra = m.Jenis_SPPG || m.Nama_Mitra_Yayasan || '-';
+        const alamat = m.Alamat_Lengkap || m.alamat_lengkap || m.Alamat || '-';
         const lt = pickMasterNumber(m, ['Luas_Tanah_m2', 'luas_tanah_m2', 'Luas_Tanah']) ?? 0;
         const lb = pickMasterNumber(m, ['Luas_Bangunan_m2', 'luas_bangunan_m2', 'Luas_Bangunan']) ?? 0;
         return `<tr class="hover:bg-slate-50">
@@ -596,6 +601,7 @@
           <td class="py-3 px-3 text-xs">${escapeHtml(mitra)}</td>
           <td class="py-3 px-3 text-xs">${escapeHtml(m.Kecamatan||'-')}</td>
           <td class="py-3 px-3 text-xs">${escapeHtml(m.Desa_Kelurahan||'-')}</td>
+          <td class="py-3 px-3 text-xs min-w-[200px]">${escapeHtml(alamat)}</td>
           <td class="py-3 px-3 text-right">${Number(m.Jumlah_PM||0).toLocaleString('id-ID')}</td>
           <td class="py-3 px-3 text-right text-xs whitespace-nowrap">${lt} / ${lb}</td>
           <td class="py-3 px-3 text-xs">${escapeHtml(m.Nama_Kepala_SPPG||'-')}</td>
