@@ -145,9 +145,9 @@
             </select>
             <select id="dash-filter-grade" onchange="renderDashboard()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
               <option value="">Semua Grade</option>
-              <option value="A">Grade A (≥ 85%)</option>
-              <option value="B">Grade B (70–84,9%)</option>
-              <option value="C">Grade C (&lt; 70%)</option>
+              <option value="A">Grade A (100%)</option>
+              <option value="B">Grade B (50–99,9%)</option>
+              <option value="C">Grade C (&lt; 50%)</option>
             </select>
           </div>
         </div>
@@ -449,9 +449,9 @@
     function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
     function calcGrade(score) {
       const s = Number(score) || 0;
-      if (s >= 85) return { grade: 'A', label: 'Layak Operasional', badge: 'bg-emerald-100 text-emerald-800' };
-      if (s >= 70) return { grade: 'B', label: 'Layak dgn Catatan (Perlu Tindak Lanjut)', badge: 'bg-amber-100 text-amber-800' };
-      return { grade: 'C', label: 'Perlu Tindak Lanjut / Belum Layak', badge: 'bg-rose-100 text-rose-800' };
+      if (s >= 100) return { grade: 'A', label: 'Layak Dilanjutkan', badge: 'bg-emerald-100 text-emerald-800' };
+      if (s >= 50) return { grade: 'B', label: 'Layak Dilanjutkan dengan Perbaikan', badge: 'bg-amber-100 text-amber-800' };
+      return { grade: 'C', label: 'Tidak Layak Dilanjutkan', badge: 'bg-rose-100 text-rose-800' };
     }
 
     function showToast(msg, type = 'info') {
@@ -579,7 +579,7 @@
         const id = String(m.ID_SPPG||''), r = latestMap.get(id), gi = r ? calcGrade(r.Total_Skor) : null;
         const mitra = m.Jenis_SPPG || m.Nama_Mitra_Yayasan || '-';
         const alamat = m.Alamat_Lengkap || m.alamat_lengkap || m.Alamat || '-';
-        return `<tr class="hover:bg-slate-50"><td class="py-3 px-3 font-mono text-xs">${escapeHtml(id)}</td><td class="py-3 px-3 font-semibold">${escapeHtml(m.Nama_SPPG)}</td><td class="py-3 px-3 text-xs">${escapeHtml(mitra)}</td><td class="py-3 px-3 text-xs">${escapeHtml(m.Kecamatan||'-')}</td><td class="py-3 px-3 text-xs min-w-[200px]">${escapeHtml(alamat)}</td><td class="py-3 px-3 text-right">${Number(m.Jumlah_PM||0).toLocaleString('id-ID')}</td><td class="py-3 px-3 text-right font-bold">${r?Number(r.Total_Skor||0).toFixed(1)+'%':'-'}</td><td class="py-3 px-3 text-center">${gi?`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${gi.badge}">${gi.grade}</span>`:'-'}</td><td class="py-3 px-3 text-xs">${r?(r.Grade==='A'?'Layak':'Perlu Tindak Lanjut'):'Belum Dinilai'}</td><td class="py-3 px-3 text-center text-xs">${r?`v${r.Versi||1}`:'-'}</td><td class="py-3 px-3 text-right"><button onclick="openSppgInInput('${escapeHtml(id)}')" class="px-3 py-1.5 rounded-lg bg-blue-950 text-white text-xs font-semibold cursor-pointer">${r?'Buka':'Nilai'}</button></td></tr>`;
+        return `<tr class="hover:bg-slate-50"><td class="py-3 px-3 font-mono text-xs">${escapeHtml(id)}</td><td class="py-3 px-3 font-semibold">${escapeHtml(m.Nama_SPPG)}</td><td class="py-3 px-3 text-xs">${escapeHtml(mitra)}</td><td class="py-3 px-3 text-xs">${escapeHtml(m.Kecamatan||'-')}</td><td class="py-3 px-3 text-xs min-w-[200px]">${escapeHtml(alamat)}</td><td class="py-3 px-3 text-right">${Number(m.Jumlah_PM||0).toLocaleString('id-ID')}</td><td class="py-3 px-3 text-right font-bold">${r?Number(r.Total_Skor||0).toFixed(1)+'%':'-'}</td><td class="py-3 px-3 text-center">${gi?`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${gi.badge}">${gi.grade}</span>`:'-'}</td><td class="py-3 px-3 text-xs">${gi?escapeHtml(gi.label):'Belum Dinilai'}</td><td class="py-3 px-3 text-center text-xs">${r?`v${r.Versi||1}`:'-'}</td><td class="py-3 px-3 text-right"><button onclick="openSppgInInput('${escapeHtml(id)}')" class="px-3 py-1.5 rounded-lg bg-blue-950 text-white text-xs font-semibold cursor-pointer">${r?'Buka':'Nilai'}</button></td></tr>`;
       }).join('');
     }
 
@@ -1281,6 +1281,7 @@
       const gi = calcGrade(total);
       record.Total_Skor = Number(total.toFixed(2));
       record.Grade = gi.grade;
+      record.Rekomendasi = gi.label;
       record.Status_Kelayakan = gi.label;
 
       try {
@@ -1342,7 +1343,7 @@
         const ev = evaluateIndicator(ind); total += ev.score;
         const rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-emerald-50/35';
         const pct = ind.bobot > 0 ? ev.score / ind.bobot : 0;
-        const scoreBadge = pct >= 0.85 ? 'bg-emerald-100 text-emerald-900' : pct >= 0.7 ? 'bg-amber-100 text-amber-900' : 'bg-rose-100 text-rose-900';
+        const scoreBadge = pct >= 1 ? 'bg-emerald-100 text-emerald-900' : pct >= 0.5 ? 'bg-amber-100 text-amber-900' : 'bg-rose-100 text-rose-900';
         return `<tr class="${rowBg}"><td class="border border-slate-400 px-2 py-1.5 text-center font-semibold text-blue-950">${ind.no}</td><td class="border border-slate-400 px-2 py-1.5 font-medium text-slate-900">${escapeHtml(ind.name)}</td><td class="border border-slate-400 px-2 py-1.5 text-xs text-slate-700">${escapeHtml(iv(`val-${ind.code}`)||ev.summary)}</td><td class="border border-slate-400 px-2 py-1.5 text-right font-bold"><span class="inline-block px-1.5 py-0.5 rounded ${scoreBadge}">${ev.score} / ${ind.bobot}%</span></td><td class="border border-slate-400 px-2 py-1.5 text-xs break-all text-slate-700">${escapeHtml(ev.bukti||'-')}</td></tr>`;
       }).join('');
       const gi = calcGrade(total);
@@ -1390,12 +1391,12 @@
           <div class="flex items-center gap-3"><img src="logo-purwakarta.png" alt="Logo" class="w-12 h-12 object-contain" /><div><div class="text-xs font-bold uppercase text-slate-500">Pemda Kabupaten Purwakarta • Satgas Percepatan MBG</div><h3 class="text-lg font-extrabold text-slate-900">REKAPITULASI KELAYAKAN OPERASIONAL SPPG</h3></div></div>
           <div class="text-right text-xs"><div><b>Jumlah SPPG:</b> ${items.length}</div><div><b>Perlu Tindak Lanjut:</b> ${tindak}</div></div>
         </div>
-        <div class="overflow-x-auto"><table class="w-full text-xs border-collapse border border-slate-300"><thead><tr class="bg-slate-100"><th class="border p-2">No</th><th class="border p-2">ID</th><th class="border p-2">Nama SPPG</th><th class="border p-2">Kecamatan</th><th class="border p-2 text-right">PM/Hari</th><th class="border p-2 text-right">Skor</th><th class="border p-2 text-center">Grade</th><th class="border p-2">Status</th></tr></thead><tbody>${items.map((x,i)=>`<tr><td class="border p-2 text-center">${i+1}</td><td class="border p-2 font-mono">${escapeHtml(x.master.ID_SPPG)}</td><td class="border p-2 font-semibold">${escapeHtml(x.master.Nama_SPPG)}</td><td class="border p-2">${escapeHtml(x.master.Kecamatan||'-')}</td><td class="border p-2 text-right">${Number(x.master.Jumlah_PM||0).toLocaleString('id-ID')}</td><td class="border p-2 text-right font-bold">${Number(x.latest.Total_Skor||0).toFixed(1)}%</td><td class="border p-2 text-center font-bold">${escapeHtml(x.latest.Grade)}</td><td class="border p-2">${x.latest.Grade==='A'?'Layak':'Perlu Tindak Lanjut'}</td></tr>`).join('') || `<tr><td colspan="8" class="py-6 text-center text-slate-400">Belum ada data penilaian.</td></tr>`}</tbody></table></div>`;
+        <div class="overflow-x-auto"><table class="w-full text-xs border-collapse border border-slate-300"><thead><tr class="bg-slate-100"><th class="border p-2">No</th><th class="border p-2">ID</th><th class="border p-2">Nama SPPG</th><th class="border p-2">Kecamatan</th><th class="border p-2 text-right">PM/Hari</th><th class="border p-2 text-right">Skor</th><th class="border p-2 text-center">Grade</th><th class="border p-2">Status</th></tr></thead><tbody>${items.map((x,i)=>{const gi=calcGrade(x.latest.Total_Skor);return`<tr><td class="border p-2 text-center">${i+1}</td><td class="border p-2 font-mono">${escapeHtml(x.master.ID_SPPG)}</td><td class="border p-2 font-semibold">${escapeHtml(x.master.Nama_SPPG)}</td><td class="border p-2">${escapeHtml(x.master.Kecamatan||'-')}</td><td class="border p-2 text-right">${Number(x.master.Jumlah_PM||0).toLocaleString('id-ID')}</td><td class="border p-2 text-right font-bold">${Number(x.latest.Total_Skor||0).toFixed(1)}%</td><td class="border p-2 text-center font-bold">${escapeHtml(x.latest.Grade)}</td><td class="border p-2">${escapeHtml(gi.label)}</td></tr>`;}).join('') || `<tr><td colspan="8" class="py-6 text-center text-slate-400">Belum ada data penilaian.</td></tr>`}</tbody></table></div>`;
     }
 
     function exportReportCsv() {
       const latestMap = getLatestAssessmentsMap();
-      const rows = state.master.map(m=>({m,r:latestMap.get(String(m.ID_SPPG||''))})).filter(x=>x.r).map(({m,r})=>({ ID_SPPG:m.ID_SPPG, Nama_SPPG:m.Nama_SPPG, Jenis_SPPG:m.Jenis_SPPG, Kecamatan:m.Kecamatan, Jumlah_PM:m.Jumlah_PM, Versi:r.Versi, Total_Skor:r.Total_Skor, Grade:r.Grade, Status:r.Grade==='A'?'Layak':'Perlu Tindak Lanjut' }));
+      const rows = state.master.map(m=>({m,r:latestMap.get(String(m.ID_SPPG||''))})).filter(x=>x.r).map(({m,r})=>{const gi=calcGrade(r.Total_Skor);return{ ID_SPPG:m.ID_SPPG, Nama_SPPG:m.Nama_SPPG, Jenis_SPPG:m.Jenis_SPPG, Kecamatan:m.Kecamatan, Jumlah_PM:m.Jumlah_PM, Versi:r.Versi, Total_Skor:r.Total_Skor, Grade:r.Grade, Status:gi.label };});
       const ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Rekap_SPPG'); XLSX.writeFile(wb, 'Rekap_Kelayakan_SPPG.xlsx');
     }
 
