@@ -243,7 +243,7 @@
 
         <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
           <div class="flex items-center justify-between">
-            <h3 class="font-bold text-slate-900">DATA SPPG</h3>
+            <h3 class="font-bold text-slate-900">DATA SPPG <span id="master-edit-indicator" class="hidden ml-2 px-2.5 py-0.5 rounded-full text-xs bg-amber-100 text-amber-900"></span></h3>
             <button onclick="resetMasterForm()" class="text-xs text-slate-500 hover:text-slate-800 underline cursor-pointer">Reset Form</button>
           </div>
           <form onsubmit="saveMasterManual(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -282,8 +282,8 @@
                   <th class="py-3 px-3 text-right">PM/Hari</th>
                   <th class="py-3 px-3 text-right">Luas T/B (m²)</th>
                   <th class="py-3 px-3">Kepala SPPG</th>
-                  <th class="py-3 px-3">Status Terakhir</th>
-                  <th class="py-3 px-3 text-right">Aksi</th>
+                  <th class="py-3 px-3 whitespace-nowrap">Status Terakhir</th>
+                  <th class="py-3 px-3 text-right whitespace-nowrap">Aksi</th>
                 </tr>
               </thead>
               <tbody id="master-table-body" class="divide-y divide-slate-100"></tbody>
@@ -432,7 +432,15 @@
       { key: 'lahan', label: 'Lahan & Keselamatan Kerja', max: 12, color: 'bg-amber-500' }
     ];
 
-    const state = { master: [], assessments: [], currentMenu: 'dashboard', activeRecord: null, isEditing: false, apiConnected: false };
+    const state = {
+      master: [],
+      assessments: [],
+      currentMenu: 'dashboard',
+      activeRecord: null,
+      isEditing: false,
+      apiConnected: false,
+      editingMasterId: ''
+    };
 
     function getApiUrl() { return (localStorage.getItem(STORAGE_KEY_API) || DEFAULT_API_URL || '').trim(); }
     function setApiUrl(u) { localStorage.setItem(STORAGE_KEY_API, (u || '').trim()); }
@@ -453,6 +461,12 @@
       if (s >= 50) return { grade: 'B', label: 'Layak Dilanjutkan dengan Perbaikan', badge: 'bg-amber-100 text-amber-800' };
       return { grade: 'C', label: 'Tidak Layak Dilanjutkan', badge: 'bg-rose-100 text-rose-800' };
     }
+
+    function getRecordVersion(r) { return Number(r?.Versi_Revisi ?? r?.Versi ?? 1); }
+    function getRecordDate(r) { return String(r?.Tanggal_Inspeksi ?? r?.Tanggal_Penilaian ?? '').slice(0, 10); }
+    function getRecordVerifier(r) { return r?.Nama_Petugas ?? r?.Nama_Verifikator ?? '-'; }
+    function getRecordReason(r) { return r?.Catatan_Revisi ?? r?.Alasan_Revisi ?? '-'; }
+    function getRecordId(r) { return r?.ID_Inspeksi ?? r?.ID_Penilaian ?? ''; }
 
     function showToast(msg, type = 'info') {
       const bar = document.getElementById('toast-bar'), inner = document.getElementById('toast-inner');
@@ -493,9 +507,7 @@
         badge.className = connected ? 'px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 font-semibold' : 'px-3 py-1 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/30 font-medium';
       }
     }
-    function isApiOk(data) {
-      return Boolean(data && (data.ok === true || data.status === 'ok'));
-    }
+    function isApiOk(data) { return Boolean(data && (data.ok === true || data.status === 'ok')); }
     async function apiGet(action) {
       const url = getApiUrl(); if (!url) throw new Error('URL API belum diatur.');
       const res = await fetch(`${url}?action=${encodeURIComponent(action)}`); const data = await res.json();
@@ -533,9 +545,9 @@
     function getLatestAssessmentsMap() {
       const map = new Map();
       state.assessments.forEach(r => {
-        const id = String(r.ID_SPPG || '').trim(); if (!id) return;
+        const id = String(r.ID_SPPG || '').trim().toUpperCase(); if (!id) return;
         const prev = map.get(id);
-        if (!prev || Number(r.Versi || 1) >= Number(prev.Versi || 1)) map.set(id, r);
+        if (!prev || getRecordVersion(r) >= getRecordVersion(prev)) map.set(id, r);
       });
       return map;
     }
@@ -545,16 +557,16 @@
       const q = (document.getElementById('dash-search').value || '').toLowerCase().trim(), latestMap = getLatestAssessmentsMap();
       const rows = state.master.filter(m => {
         if (jf && String(m.Jenis_SPPG || '') !== jf) return false;
-        const r = latestMap.get(String(m.ID_SPPG || ''));
+        const r = latestMap.get(String(m.ID_SPPG || '').toUpperCase());
         if (gf && (!r || String(r.Grade || '') !== gf)) return false;
-        if (q && !`${m.ID_SPPG} ${m.Nama_SPPG} ${m.Jenis_SPPG || m.Nama_Mitra_Yayasan || ''} ${m.Kecamatan || ''} ${m.Alamat_Lengkap || m.alamat_lengkap || m.Alamat || ''} ${m.Kab_Kota || ''}`.toLowerCase().includes(q)) return false;
+        if (q && !`${m.ID_SPPG} ${m.Nama_SPPG} ${m.Jenis_SPPG || m.Nama_Mitra_Yayasan || ''} ${m.Kecamatan || ''} ${m.Alamat_Lengkap || m.Alamat || ''} ${m.Kab_Kota || ''}`.toLowerCase().includes(q)) return false;
         return true;
       });
-      const assessed = rows.map(m => latestMap.get(String(m.ID_SPPG || ''))).filter(Boolean);
+      const assessed = rows.map(m => latestMap.get(String(m.ID_SPPG || '').toUpperCase())).filter(Boolean);
       const avg = assessed.length ? assessed.reduce((a,b) => a + (Number(b.Total_Skor)||0), 0) / assessed.length : 0;
       let gA=0, gB=0, gC=0; assessed.forEach(r => r.Grade==='A'?gA++:r.Grade==='B'?gB++:gC++);
       const pm = rows.reduce((a,m) => a + (Number(m.Jumlah_PM)||0), 0);
-      const pmAss = rows.reduce((a,m) => latestMap.has(String(m.ID_SPPG||'')) ? a + (Number(m.Jumlah_PM)||0) : a, 0);
+      const pmAss = rows.reduce((a,m) => latestMap.has(String(m.ID_SPPG||'').toUpperCase()) ? a + (Number(m.Jumlah_PM)||0) : a, 0);
 
       document.getElementById('kpi-assessed').textContent = `${assessed.length} / ${rows.length}`;
       document.getElementById('kpi-assessed-pct').textContent = `${rows.length ? ((assessed.length/rows.length)*100).toFixed(1) : '0.0'}% SPPG sudah dinilai`;
@@ -576,25 +588,25 @@
       const tbody = document.getElementById('dash-table-body');
       if (!rows.length) { tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-400">Belum ada data SPPG yang cocok dengan filter.</td></tr>`; return; }
       tbody.innerHTML = rows.map(m => {
-        const id = String(m.ID_SPPG||''), r = latestMap.get(id), gi = r ? calcGrade(r.Total_Skor) : null;
+        const id = String(m.ID_SPPG||''), r = latestMap.get(id.toUpperCase()), gi = r ? calcGrade(r.Total_Skor) : null;
         const mitra = m.Jenis_SPPG || m.Nama_Mitra_Yayasan || '-';
-        const alamat = m.Alamat_Lengkap || m.alamat_lengkap || m.Alamat || '-';
-        return `<tr class="hover:bg-slate-50"><td class="py-3 px-3 font-mono text-xs">${escapeHtml(id)}</td><td class="py-3 px-3 font-semibold">${escapeHtml(m.Nama_SPPG)}</td><td class="py-3 px-3 text-xs">${escapeHtml(mitra)}</td><td class="py-3 px-3 text-xs">${escapeHtml(m.Kecamatan||'-')}</td><td class="py-3 px-3 text-xs min-w-[200px]">${escapeHtml(alamat)}</td><td class="py-3 px-3 text-right">${Number(m.Jumlah_PM||0).toLocaleString('id-ID')}</td><td class="py-3 px-3 text-right font-bold">${r?Number(r.Total_Skor||0).toFixed(1)+'%':'-'}</td><td class="py-3 px-3 text-center">${gi?`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${gi.badge}">${gi.grade}</span>`:'-'}</td><td class="py-3 px-3 text-xs">${gi?escapeHtml(gi.label):'Belum Dinilai'}</td><td class="py-3 px-3 text-center text-xs">${r?`v${r.Versi||1}`:'-'}</td><td class="py-3 px-3 text-right"><button onclick="openSppgInInput('${escapeHtml(id)}')" class="px-3 py-1.5 rounded-lg bg-blue-950 text-white text-xs font-semibold cursor-pointer">${r?'Buka':'Nilai'}</button></td></tr>`;
+        const alamat = m.Alamat_Lengkap || m.Alamat || '-';
+        return `<tr class="hover:bg-slate-50"><td class="py-3 px-3 font-mono text-xs">${escapeHtml(id)}</td><td class="py-3 px-3 font-semibold">${escapeHtml(m.Nama_SPPG)}</td><td class="py-3 px-3 text-xs">${escapeHtml(mitra)}</td><td class="py-3 px-3 text-xs">${escapeHtml(m.Kecamatan||'-')}</td><td class="py-3 px-3 text-xs min-w-[200px]">${escapeHtml(alamat)}</td><td class="py-3 px-3 text-right">${Number(m.Jumlah_PM||0).toLocaleString('id-ID')}</td><td class="py-3 px-3 text-right font-bold">${r?Number(r.Total_Skor||0).toFixed(1)+'%':'-'}</td><td class="py-3 px-3 text-center">${gi?`<span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${gi.badge}">${gi.grade}</span>`:'-'}</td><td class="py-3 px-3 text-xs">${gi?escapeHtml(gi.label):'Belum Dinilai'}</td><td class="py-3 px-3 text-center text-xs">${r?`v${getRecordVersion(r)}`:'-'}</td><td class="py-3 px-3 text-right"><button onclick="openSppgInInput('${escapeHtml(id)}')" class="px-3 py-1.5 rounded-lg bg-blue-950 text-white text-xs font-semibold cursor-pointer">${r?'Buka':'Nilai'}</button></td></tr>`;
       }).join('');
     }
 
     function renderMasterTable() {
       const q = (document.getElementById('master-search').value||'').toLowerCase().trim(), latestMap = getLatestAssessmentsMap();
-      const rows = state.master.filter(m => !q || `${m.ID_SPPG} ${m.Nama_SPPG} ${m.Jenis_SPPG || m.Nama_Mitra_Yayasan || ''} ${m.Kecamatan || ''} ${m.Desa_Kelurahan || ''} ${m.Alamat_Lengkap || m.alamat_lengkap || ''} ${m.Nama_Kepala_SPPG || ''}`.toLowerCase().includes(q));
+      const rows = state.master.filter(m => !q || `${m.ID_SPPG} ${m.Nama_SPPG} ${m.Jenis_SPPG || m.Nama_Mitra_Yayasan || ''} ${m.Kecamatan || ''} ${m.Desa_Kelurahan || ''} ${m.Alamat_Lengkap || m.Alamat || ''} ${m.Nama_Kepala_SPPG || ''}`.toLowerCase().includes(q));
       document.getElementById('master-count').textContent = state.master.length;
       const tbody = document.getElementById('master-table-body');
       if (!rows.length) { tbody.innerHTML = `<tr><td colspan="12" class="py-8 text-center text-slate-400">Belum ada data SPPG.</td></tr>`; return; }
       tbody.innerHTML = rows.map((m, idx) => {
-        const r = latestMap.get(String(m.ID_SPPG||''));
+        const r = latestMap.get(String(m.ID_SPPG||'').toUpperCase());
         const mitra = m.Jenis_SPPG || m.Nama_Mitra_Yayasan || '-';
-        const alamat = m.Alamat_Lengkap || m.alamat_lengkap || m.Alamat || '-';
-        const lt = pickMasterNumber(m, ['Luas_Tanah_m2', 'luas_tanah_m2', 'Luas_Tanah']) ?? 0;
-        const lb = pickMasterNumber(m, ['Luas_Bangunan_m2', 'luas_bangunan_m2', 'Luas_Bangunan']) ?? 0;
+        const alamat = m.Alamat_Lengkap || m.Alamat || '-';
+        const lt = pickMasterNumber(m, ['Luas_Tanah_m2', 'Luas_Tanah']) ?? 0;
+        const lb = pickMasterNumber(m, ['Luas_Bangunan_m2', 'Luas_Bangunan']) ?? 0;
         return `<tr class="hover:bg-slate-50">
           <td class="py-3 px-3 text-center text-xs font-semibold text-slate-500">${idx + 1}</td>
           <td class="py-3 px-3 font-mono text-xs">${escapeHtml(m.ID_SPPG)}</td>
@@ -614,20 +626,45 @@
         </tr>`;
       }).join('');
     }
+
+    function updateMasterEditIndicator() {
+      const el = document.getElementById('master-edit-indicator');
+      if (!el) return;
+      if (state.editingMasterId) {
+        el.textContent = `Mengedit ID lama: ${state.editingMasterId}`;
+        el.classList.remove('hidden');
+      } else {
+        el.textContent = '';
+        el.classList.add('hidden');
+      }
+    }
+
     function editMasterRow(id) {
       const m = state.master.find(x => String(x.ID_SPPG) === String(id)); if (!m) return;
-      ['id','nama','jenis','kab','kec','desa','pm','lt','lb','kepala','kontak','alamat'].forEach(k => {
-        const map = {id:'ID_SPPG',nama:'Nama_SPPG',jenis:'Jenis_SPPG',kab:'Kab_Kota',kec:'Kecamatan',desa:'Desa_Kelurahan',pm:'Jumlah_PM',lt:'Luas_Tanah_m2',lb:'Luas_Bangunan_m2',kepala:'Nama_Kepala_SPPG',kontak:'Kontak',alamat:'Alamat_Lengkap'};
-        document.getElementById(`m-${k}`).value = m[map[k]] ?? '';
+      state.editingMasterId = String(m.ID_SPPG || '').trim();
+      updateMasterEditIndicator();
+      const map = {id:'ID_SPPG',nama:'Nama_SPPG',jenis:'Jenis_SPPG',kab:'Kab_Kota',kec:'Kecamatan',desa:'Desa_Kelurahan',pm:'Jumlah_PM',lt:'Luas_Tanah_m2',lb:'Luas_Bangunan_m2',kepala:'Nama_Kepala_SPPG',kontak:'Kontak',alamat:'Alamat_Lengkap'};
+      Object.keys(map).forEach(k => {
+        const val = m[map[k]] ?? (k === 'alamat' ? m.Alamat : k === 'lt' ? m.Luas_Tanah : k === 'lb' ? m.Luas_Bangunan : '');
+        document.getElementById(`m-${k}`).value = val ?? '';
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    function resetMasterForm() { ['m-id','m-nama','m-kab','m-kec','m-desa','m-kepala','m-kontak','m-alamat'].forEach(id=>document.getElementById(id).value=''); document.getElementById('m-jenis').value=''; document.getElementById('m-pm').value=0; document.getElementById('m-lt').value=0; document.getElementById('m-lb').value=0; }
+
+    function resetMasterForm() {
+      state.editingMasterId = '';
+      updateMasterEditIndicator();
+      ['m-id','m-nama','m-kab','m-kec','m-desa','m-kepala','m-kontak','m-alamat'].forEach(id=>document.getElementById(id).value='');
+      document.getElementById('m-jenis').value=''; document.getElementById('m-pm').value=0; document.getElementById('m-lt').value=0; document.getElementById('m-lb').value=0;
+    }
+
     async function saveMasterManual(e) {
       e.preventDefault();
       const m = (k) => document.getElementById(`m-${k}`).value.trim();
+      const oldId = String(state.editingMasterId || '').trim();
       const row = {
         ID_SPPG: m('id').toUpperCase(),
+        Old_ID_SPPG: oldId,
         Nama_SPPG: m('nama'),
         Jenis_SPPG: m('jenis'),
         Kab_Kota: m('kab'),
@@ -638,11 +675,12 @@
         Luas_Bangunan_m2: Number(m('lb') || 0),
         Nama_Kepala_SPPG: m('kepala'),
         Kontak: m('kontak'),
-        Alamat_Lengkap: m('alamat')
+        Alamat_Lengkap: m('alamat'),
+        Alamat: m('alamat')
       };
       try {
-        await apiPost({ action: 'upsertMasterSppg', items: [row] });
-        showToast(`Data master ${row.ID_SPPG} tersimpan.`, 'success');
+        await apiPost({ action: 'upsertMasterSppg', old_id_sppg: oldId, items: [row] });
+        showToast(oldId && oldId.toUpperCase() !== row.ID_SPPG ? `Data master ${oldId} diperbarui menjadi ${row.ID_SPPG}.` : `Data master ${row.ID_SPPG} tersimpan.`, 'success');
         resetMasterForm();
         await syncAllData();
         syncMasterFieldsToInputForm(row, true);
@@ -650,10 +688,12 @@
         showToast(`Gagal simpan master: ${err.message}`, 'error');
       }
     }
+
     function downloadMasterTemplate() {
       const ws = XLSX.utils.json_to_sheet([{ ID_SPPG:'32140001', Nama_SPPG:'SPPG Purwakarta 01', Jenis_SPPG:'BGN', Kab_Kota:'Kab. Purwakarta', Kecamatan:'Purwakarta', Desa_Kelurahan:'Nagri Kidul', Jumlah_PM:3000, Luas_Tanah_m2:600, Luas_Bangunan_m2:450, Nama_Kepala_SPPG:'Budi', Kontak:'08123456789', Alamat_Lengkap:'Jl. Contoh 1' }]);
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Master_SPPG'); XLSX.writeFile(wb, 'Template_Master_SPPG.xlsx');
     }
+
     async function handleMasterImport(ev) {
       const file = ev.target.files?.[0];
       if (!file) return;
@@ -668,11 +708,11 @@
             Kecamatan: String(r.Kecamatan || '').trim(),
             Desa_Kelurahan: String(r.Desa_Kelurahan || '').trim(),
             Jumlah_PM: Number(r.Jumlah_PM || 0),
-            Luas_Tanah_m2: Number(r.Luas_Tanah_m2 || 0),
-            Luas_Bangunan_m2: Number(r.Luas_Bangunan_m2 || 0),
+            Luas_Tanah_m2: Number(r.Luas_Tanah_m2 || r.Luas_Tanah || 0),
+            Luas_Bangunan_m2: Number(r.Luas_Bangunan_m2 || r.Luas_Bangunan || 0),
             Nama_Kepala_SPPG: String(r.Nama_Kepala_SPPG || '').trim(),
             Kontak: String(r.Kontak || '').trim(),
-            Alamat_Lengkap: String(r.Alamat_Lengkap || '').trim()
+            Alamat_Lengkap: String(r.Alamat_Lengkap || r.Alamat || '').trim()
           }))
           .filter((r) => /^[A-Za-z0-9]{8}$/.test(r.ID_SPPG) && r.Nama_SPPG);
         if (!rows.length) throw new Error('Tidak ada baris valid.');
@@ -719,17 +759,8 @@
     }
 
     const INDICATORS_WITH_OWN_LINK = new Set([
-      '04_Air_Minum',
-      '05_Air_Masak',
-      '06_Rantai_Dingin',
-      '07_Kompor',
-      '08_Sanitasi',
-      '09_APAR',
-      '10_Label_Ompreng',
-      '11_Luasan_SPPG',
-      '12_Gudang',
-      '13_Video_Alur',
-      '14_CCTV'
+      '04_Air_Minum','05_Air_Masak','06_Rantai_Dingin','07_Kompor','08_Sanitasi',
+      '09_APAR','10_Label_Ompreng','11_Luasan_SPPG','12_Gudang','13_Video_Alur','14_CCTV'
     ]);
 
     function buildIndicatorCards() {
@@ -763,157 +794,82 @@
         ratio = vals.filter(x => x === 'Ada').length / 4;
         summary = `SLHS:${vals[0]}, Halal:${vals[1]}, PBG:${vals[2]}, SLF:${vals[3]}`;
       } else if (ind.code === '02_Staff') {
-        const ksAda = rv('i02_ks_ada') === 'Ada';
-        const gzAda = rv('i02_gz_ada') === 'Ada';
-        const keuAda = rv('i02_keu_ada') === 'Ada';
+        const ksAda = rv('i02_ks_ada') === 'Ada', gzAda = rv('i02_gz_ada') === 'Ada', keuAda = rv('i02_keu_ada') === 'Ada';
         const gzJur = String(iv('i02_gz_jur') || '').toLowerCase();
-
         const skorKs = ksAda ? 2 : 0;
-        let skorGz = 0;
-        if (gzAda) {
-          const isAhliGizi = gzJur.includes('gizi') || gzJur.includes('nutrisi');
-          skorGz = isAhliGizi ? 2 : 1;
-        }
+        const skorGz = gzAda ? ((gzJur.includes('gizi') || gzJur.includes('nutrisi')) ? 2 : 1) : 0;
         const skorKeu = keuAda ? 1 : 0;
-
-        const totalBobotStaff = b || 5;
-        ratio = (skorKs + skorGz + skorKeu) / totalBobotStaff;
+        ratio = (skorKs + skorGz + skorKeu) / (b || 5);
         summary = `KS:${skorKs}/2 (${iv('i02_ks_nama') || '-'}), Gizi:${skorGz}/2 (${iv('i02_gz_jur') || '-'}), Keu:${skorKeu}/1 (${iv('i02_keu_nama') || '-'})`;
       } else if (ind.code === '03_Chef') {
-        const chefAda = rv('i03_ada') === 'Ada';
-        const paklaringAda = rv('i03_paklaring') === 'Ada';
-        const skorHadir = chefAda ? 3 : 0;
-        const skorPaklaring = paklaringAda ? 3 : 0;
-        const totalBobotChef = b || 6;
-        ratio = (skorHadir + skorPaklaring) / totalBobotChef;
-        summary = `Chef:${skorHadir}/3 (${iv('i03_nama') || '-'}), Paklaring:${skorPaklaring}/3 (${iv('i03_paklaring_no') || '-'})`;
+        const chefAda = rv('i03_ada') === 'Ada', paklaringAda = rv('i03_paklaring') === 'Ada';
+        ratio = ((chefAda ? 3 : 0) + (paklaringAda ? 3 : 0)) / (b || 6);
+        summary = `Chef:${chefAda ? 3 : 0}/3 (${iv('i03_nama') || '-'}), Paklaring:${paklaringAda ? 3 : 0}/3 (${iv('i03_paklaring_no') || '-'})`;
       } else if (ind.code === '04_Air_Minum') {
         const bobotSumber = { 'RO': 7, 'Galon': 6, 'PDAM': 4, 'Sumur': 0 };
         const checked = Array.from(document.querySelectorAll('input[name="i04_jenis"]:checked')).map(el => el.value);
-        const legacyVal = rv('i04_jenis');
-        const sumberDipilih = checked.length ? checked : (legacyVal ? [legacyVal] : []);
-        const skorTertinggi = sumberDipilih.length ? Math.max(...sumberDipilih.map(k => bobotSumber[k] ?? 0)) : 0;
-        const totalBobotAir = b || 7;
-        ratio = skorTertinggi / totalBobotAir;
-        bukti = bukti || iv('i04_foto');
-        summary = `Air Minum: ${sumberDipilih.length ? sumberDipilih.join(', ') : '-'} (Skor ${skorTertinggi}/${totalBobotAir}%)`;
+        const skorTertinggi = checked.length ? Math.max(...checked.map(k => bobotSumber[k] ?? 0)) : 0;
+        ratio = skorTertinggi / (b || 7); bukti = bukti || iv('i04_foto');
+        summary = `Air Minum: ${checked.length ? checked.join(', ') : '-'} (Skor ${skorTertinggi}/${b || 7}%)`;
       } else if (ind.code === '05_Air_Masak') {
         const bobotSumber = { 'RO': 9, 'Galon': 8, 'PDAM': 6, 'Sumur': 2 };
         const checked = Array.from(document.querySelectorAll('input[name="i05_jenis"]:checked')).map(el => el.value);
-        const legacyVal = rv('i05_jenis');
-        const sumberDipilih = checked.length ? checked : (legacyVal ? [legacyVal] : []);
-        const skorTertinggi = sumberDipilih.length ? Math.max(...sumberDipilih.map(k => bobotSumber[k] ?? 0)) : 0;
-        const totalBobotAir = b || 9;
-        ratio = skorTertinggi / totalBobotAir;
-        bukti = bukti || iv('i05_foto');
-        summary = `Air Masak: ${sumberDipilih.length ? sumberDipilih.join(', ') : '-'} (Skor ${skorTertinggi}/${totalBobotAir}%)`;
+        const skorTertinggi = checked.length ? Math.max(...checked.map(k => bobotSumber[k] ?? 0)) : 0;
+        ratio = skorTertinggi / (b || 9); bukti = bukti || iv('i05_foto');
+        summary = `Air Masak: ${checked.length ? checked.join(', ') : '-'} (Skor ${skorTertinggi}/${b || 9}%)`;
       } else if (ind.code === '06_Rantai_Dingin') {
-        const cUnit = Number(iv('i06_c_unit')) || 0;
-        const fUnit = Number(iv('i06_f_unit')) || 0;
-        const cOk = rv('i06_c_ok') === 'Ya';
-        const fOk = rv('i06_f_ok') === 'Ya';
-        const allOk = rv('i06_all_ok') === 'Ya';
-        const parseSuhu = (id) => {
-          const raw = String(iv(id) ?? '').trim().replace(',', '.');
-          if (raw === '') return null;
-          const num = Number(raw);
-          return Number.isFinite(num) ? num : null;
-        };
-        const cSuhu = parseSuhu('i06_c_suhu');
-        const fSuhu = parseSuhu('i06_f_suhu');
-        let skorChiller = 0;
-        if (cOk && cUnit > 0 && cSuhu !== null) skorChiller = cSuhu <= 5 ? 5 : 3;
-        let skorFreezer = 0;
-        if (fOk && fUnit > 0 && fSuhu !== null) skorFreezer = fSuhu <= -18 ? 6 : 3;
-        let totalPoinDingin = skorChiller + skorFreezer;
-        if (!allOk) { totalPoinDingin = 0; skorChiller = 0; skorFreezer = 0; }
-        const totalBobotDingin = b || 11;
-        ratio = totalPoinDingin / totalBobotDingin;
-        bukti = bukti || iv('i06_foto');
+        const cUnit = Number(iv('i06_c_unit')) || 0, fUnit = Number(iv('i06_f_unit')) || 0;
+        const cOk = rv('i06_c_ok') === 'Ya', fOk = rv('i06_f_ok') === 'Ya', allOk = rv('i06_all_ok') === 'Ya';
+        const parseSuhu = (id) => { const raw = String(iv(id) ?? '').trim().replace(',', '.'); if (!raw) return null; const n = Number(raw); return Number.isFinite(n) ? n : null; };
+        const cSuhu = parseSuhu('i06_c_suhu'), fSuhu = parseSuhu('i06_f_suhu');
+        let skorChiller = (cOk && cUnit > 0 && cSuhu !== null) ? (cSuhu <= 5 ? 5 : 3) : 0;
+        let skorFreezer = (fOk && fUnit > 0 && fSuhu !== null) ? (fSuhu <= -18 ? 6 : 3) : 0;
+        let totalPoin = skorChiller + skorFreezer;
+        if (!allOk) { totalPoin = 0; skorChiller = 0; skorFreezer = 0; }
+        ratio = totalPoin / (b || 11); bukti = bukti || iv('i06_foto');
         summary = `Chiller:${skorChiller}/5 (${cUnit}u, ${cSuhu !== null ? cSuhu + '°C' : '-'}), Freezer:${skorFreezer}/6 (${fUnit}u, ${fSuhu !== null ? fSuhu + '°C' : '-'}), SemuaOK:${allOk ? 'Ya' : 'Tidak'}`;
       } else if (ind.code === '07_Kompor') {
-        const hp = Number(iv('i07_hp')) || 0;
-        const lp = Number(iv('i07_lp')) || 0;
-        const totalTungku = hp + lp;
-        const semuaOk = rv('i07_ok') === 'Ya';
-        const adaHp = hp > 0;
-        const pmRaw = Number(iv('i07_pm') || (window.currentSppg && (window.currentSppg.Jumlah_PM || window.currentSppg.jumlah_pm || window.currentSppg.pm)) || 0);
+        const hp = Number(iv('i07_hp')) || 0, lp = Number(iv('i07_lp')) || 0, totalTungku = hp + lp;
+        const semuaOk = rv('i07_ok') === 'Ya', adaHp = hp > 0;
+        const pmRaw = Number(iv('i07_pm') || window.currentSppg?.Jumlah_PM || 0);
         const rasio = pmRaw > 0 ? (totalTungku * 450) / pmRaw : 0;
         let skorKompor = 0;
         if (totalTungku <= 0 || pmRaw <= 0) skorKompor = 0;
         else if (semuaOk) skorKompor = rasio > 1 ? (adaHp ? 4 : 1) : 0;
         else skorKompor = (adaHp && rasio >= 1) ? 2 : 0;
-        const totalBobotKompor = b || 4;
-        ratio = skorKompor / totalBobotKompor;
-        bukti = bukti || iv('i07_foto');
-        summary = `HP:${hp}, LP:${lp}, OK:${semuaOk ? 'Ya' : 'Tidak'}, PM:${pmRaw || '-'}, Rasio:${pmRaw > 0 ? rasio.toFixed(2) : '-'}, Skor:${skorKompor}/${totalBobotKompor}%`;
+        ratio = skorKompor / (b || 4); bukti = bukti || iv('i07_foto');
+        summary = `HP:${hp}, LP:${lp}, OK:${semuaOk ? 'Ya' : 'Tidak'}, PM:${pmRaw || '-'}, Rasio:${pmRaw > 0 ? rasio.toFixed(2) : '-'}, Skor:${skorKompor}/${b || 4}%`;
       } else if (ind.code === '08_Sanitasi') {
-        const lokasiIds = ['i08_w1', 'i08_w2', 'i08_w3', 'i08_w4', 'i08_w5'];
-        let jumlahLokasiOk = 0;
-        lokasiIds.forEach((id) => {
-          const v = String(iv(id) ?? '').toLowerCase();
-          if (v.includes('sabun tersedia') && !v.includes('tidak')) jumlahLokasiOk += 1;
-        });
-        const skorWastafel = jumlahLokasiOk * 1.2;
-        const skorIpal = rv('i08_ipal') === 'Ya' ? 4 : 0;
-        const skorGt = rv('i08_gt') === 'Ya' ? 2 : 0;
-        const totalBobotSanitasi = b || 12;
-        ratio = (skorWastafel + skorIpal + skorGt) / totalBobotSanitasi;
-        bukti = bukti || iv('i08_foto_w') || iv('i08_foto_l');
-        summary = `Wastafel:${skorWastafel.toFixed(1)}/6 (${jumlahLokasiOk}/5), IPAL:${skorIpal}/4, GT:${skorGt}/2`;
+        let ok = 0;
+        ['i08_w1','i08_w2','i08_w3','i08_w4','i08_w5'].forEach(id => { const v = String(iv(id) ?? '').toLowerCase(); if (v.includes('sabun tersedia') && !v.includes('tidak')) ok += 1; });
+        const skorW = ok * 1.2, skorIpal = rv('i08_ipal') === 'Ya' ? 4 : 0, skorGt = rv('i08_gt') === 'Ya' ? 2 : 0;
+        ratio = (skorW + skorIpal + skorGt) / (b || 12); bukti = bukti || iv('i08_foto_w') || iv('i08_foto_l');
+        summary = `Wastafel:${skorW.toFixed(1)}/6 (${ok}/5), IPAL:${skorIpal}/4, GT:${skorGt}/2`;
       } else if (ind.code === '09_APAR') {
-        const ada = rv('i09_ada') === 'Ya';
-        const expRaw = String(iv('i09_exp') || '').trim();
+        const ada = rv('i09_ada') === 'Ya', expRaw = String(iv('i09_exp') || '').trim();
         let berlaku = false, statusExp = 'Tidak ada';
-        if (ada && expRaw) {
-          const expDate = new Date(`${expRaw}T23:59:59`);
-          const today = new Date(); today.setHours(0, 0, 0, 0);
-          if (!Number.isNaN(expDate.getTime())) {
-            berlaku = expDate >= today;
-            statusExp = berlaku ? `Berlaku s/d ${expRaw}` : `Kedaluwarsa (${expRaw})`;
-          }
-        }
-        ratio = (ada && berlaku) ? 1 : 0;
-        bukti = bukti || iv('i09_foto');
-        summary = `APAR: ${ada ? 'Ada' : 'Tidak'}, ${statusExp}`;
+        if (ada && expRaw) { const expDate = new Date(`${expRaw}T23:59:59`); const today = new Date(); today.setHours(0,0,0,0); if (!Number.isNaN(expDate.getTime())) { berlaku = expDate >= today; statusExp = berlaku ? `Berlaku s/d ${expRaw}` : `Kedaluwarsa (${expRaw})`; } }
+        ratio = (ada && berlaku) ? 1 : 0; bukti = bukti || iv('i09_foto'); summary = `APAR: ${ada ? 'Ada' : 'Tidak'}, ${statusExp}`;
       } else if (ind.code === '10_Label_Ompreng') {
         const c = [rv('i10_waktu')==='Ya', rv('i10_larangan')==='Ya'].filter(Boolean).length;
         ratio = c / 2; bukti = bukti || iv('i10_foto'); summary = `Waktu:${rv('i10_waktu')}, Larangan:${rv('i10_larangan')}`;
       } else if (ind.code === '11_Luasan_SPPG') {
         const s = iv('i11_sesuai'); ratio = s==='Sesuai'?1:s==='Di Bawah Standar'?0.5:0; bukti = bukti || iv('i11_foto1') || iv('i11_foto2'); summary = `${rv('i11_jenis')} (${s}), LT:${iv('i11_lt')||0}m², LB:${iv('i11_lb')||0}m²`;
       } else if (ind.code === '12_Gudang') {
-        const keringOk = rv('i12_kering') === 'Ya';
-        const basahOk = rv('i12_basah') === 'Ya';
-        const skorBahan = (val) => {
-          const s = String(val ?? '').trim().toLowerCase();
-          if (s.includes('stainless')) return 2;
-          if (s.includes('besi') || s.includes('plastik') || s.includes('baja ringan')) return 1.75;
-          return 0;
-        };
+        const keringOk = rv('i12_kering') === 'Ya', basahOk = rv('i12_basah') === 'Ya';
+        const skorBahan = (val) => { const s = String(val ?? '').trim().toLowerCase(); if (s.includes('stainless')) return 2; if (s.includes('besi') || s.includes('plastik') || s.includes('baja ringan')) return 1.75; return 0; };
         const rakRaw = iv('i12_rak'), paletRaw = iv('i12_palet');
-        const skorRak = keringOk ? skorBahan(rakRaw) : 0;
-        const skorPalet = basahOk ? skorBahan(paletRaw) : 0;
-        ratio = (skorRak + skorPalet) / 4;
-        bukti = bukti || iv('i12_foto');
+        const skorRak = keringOk ? skorBahan(rakRaw) : 0, skorPalet = basahOk ? skorBahan(paletRaw) : 0;
+        ratio = (skorRak + skorPalet) / 4; bukti = bukti || iv('i12_foto');
         summary = `Kering:${keringOk ? 'Ya' : 'Tidak'} (Rak:${keringOk ? (rakRaw || '-') : 'Tidak aktif'}/${skorRak}), Basah:${basahOk ? 'Ya' : 'Tidak'} (Palet:${basahOk ? (paletRaw || '-') : 'Tidak aktif'}/${skorPalet})`;
       } else if (ind.code === '13_Video_Alur') {
         const k = String(iv('i13_kondisi') || '').trim(), kl = k.toLowerCase(), totalBobotVideo = b || 8;
-        let skorVideo = 0;
-        if (kl.includes('tanpa pengecualian')) skorVideo = 8;
-        else if (kl.startsWith('sesuai') && kl.includes('dengan catatan')) skorVideo = 6;
-        else if (kl.includes('tidak sesuai')) skorVideo = 4;
-        else if (kl.startsWith('sesuai')) skorVideo = 8;
-        ratio = skorVideo / totalBobotVideo;
-        bukti = bukti || iv('i13_video');
-        summary = `${k || '-'} (${skorVideo}/${totalBobotVideo}%)`;
+        let skorVideo = kl.includes('tanpa pengecualian') ? 8 : (kl.startsWith('sesuai') && kl.includes('dengan catatan')) ? 6 : kl.includes('tidak sesuai') ? 4 : kl.startsWith('sesuai') ? 8 : 0;
+        ratio = skorVideo / totalBobotVideo; bukti = bukti || iv('i13_video'); summary = `${k || '-'} (${skorVideo}/${totalBobotVideo}%)`;
       } else if (ind.code === '14_CCTV') {
-        const cctvOk = rv('i14_ok') === 'Ya';
-        const dl = Number(iv('i14_dl')) || 0, ul = Number(iv('i14_ul')) || 0;
-        const skorCctv = cctvOk ? 1.5 : 0;
-        const skorNet = (dl > 0 && ul > 0) ? 1.5 : 0;
-        const totalBobotCctv = b || 3;
-        ratio = (skorCctv + skorNet) / totalBobotCctv;
-        bukti = bukti || iv('i14_ss') || iv('i14_foto');
+        const cctvOk = rv('i14_ok') === 'Ya', dl = Number(iv('i14_dl')) || 0, ul = Number(iv('i14_ul')) || 0;
+        const skorCctv = cctvOk ? 1.5 : 0, skorNet = (dl > 0 && ul > 0) ? 1.5 : 0;
+        ratio = (skorCctv + skorNet) / (b || 3); bukti = bukti || iv('i14_ss') || iv('i14_foto');
         summary = `${rv('i14_tipe') || '-'} ${iv('i14_jml') || 0}u (CCTV:${skorCctv}/1.5), DL:${dl}/UL:${ul}Mbps (Net:${skorNet}/1.5), ISP:${iv('i14_isp') || '-'}`;
       }
       return { score: Number((ratio * b).toFixed(2)), summary, bukti };
@@ -932,254 +888,118 @@
     }
 
     function syncPmFromMaster(master, force = true) {
-      const m = master || window.currentSppg || null;
-      const pmEl = document.getElementById('i07_pm');
-      if (m) {
-        const masterPm = pickMasterNumber(m, [
-          'Jumlah_PM', 'jumlah_pm', 'Jumlah PM', 'Jumlah PM (Porsi/Hari)', 'pm'
-        ]);
-        if (pmEl && masterPm !== null && (force || !String(pmEl.value || '').trim() || Number(pmEl.value) === 0)) {
-          pmEl.value = masterPm;
-        }
+      const m = master || window.currentSppg || null, pmEl = document.getElementById('i07_pm');
+      if (m && pmEl) {
+        const masterPm = pickMasterNumber(m, ['Jumlah_PM', 'jumlah_pm', 'pm']);
+        if (masterPm !== null && (force || !String(pmEl.value || '').trim() || Number(pmEl.value) === 0)) pmEl.value = masterPm;
       }
       const locked = !state.isEditing;
-      if (pmEl) {
-        pmEl.disabled = locked;
-        pmEl.readOnly = locked;
-        pmEl.classList.toggle('bg-slate-100', locked);
-        pmEl.classList.toggle('cursor-not-allowed', locked);
-      }
+      if (pmEl) { pmEl.disabled = locked; pmEl.readOnly = locked; pmEl.classList.toggle('bg-slate-100', locked); pmEl.classList.toggle('cursor-not-allowed', locked); }
     }
 
     function syncLuasanFromMaster(master, force = true) {
-      const m = master || window.currentSppg || null;
-      const ltEl = document.getElementById('i11_lt');
-      const lbEl = document.getElementById('i11_lb');
+      const m = master || window.currentSppg || null, ltEl = document.getElementById('i11_lt'), lbEl = document.getElementById('i11_lb');
       if (m) {
-        const masterLt = pickMasterNumber(m, [
-          'Luas_Tanah_m2', 'luas_tanah_m2', 'Luas_Tanah', 'Luas Tanah (m²)', 'Luas Tanah (m2)', 'luas_tanah'
-        ]);
-        const masterLb = pickMasterNumber(m, [
-          'Luas_Bangunan_m2', 'luas_bangunan_m2', 'Luas_Bangunan', 'Luas Bangunan (m²)', 'Luas Bangunan (m2)', 'luas_bangunan'
-        ]);
-        if (ltEl && masterLt !== null && (force || !String(ltEl.value || '').trim() || Number(ltEl.value) === 0)) {
-          ltEl.value = masterLt;
-        }
-        if (lbEl && masterLb !== null && (force || !String(lbEl.value || '').trim() || Number(lbEl.value) === 0)) {
-          lbEl.value = masterLb;
-        }
+        const masterLt = pickMasterNumber(m, ['Luas_Tanah_m2', 'Luas_Tanah']);
+        const masterLb = pickMasterNumber(m, ['Luas_Bangunan_m2', 'Luas_Bangunan']);
+        if (ltEl && masterLt !== null && (force || !String(ltEl.value || '').trim() || Number(ltEl.value) === 0)) ltEl.value = masterLt;
+        if (lbEl && masterLb !== null && (force || !String(lbEl.value || '').trim() || Number(lbEl.value) === 0)) lbEl.value = masterLb;
       }
       const locked = !state.isEditing;
-      [ltEl, lbEl].forEach((el) => {
-        if (!el) return;
-        el.disabled = locked;
-        el.readOnly = locked;
-        el.classList.toggle('bg-slate-100', locked);
-        el.classList.toggle('cursor-not-allowed', locked);
-      });
+      [ltEl, lbEl].forEach(el => { if (!el) return; el.disabled = locked; el.readOnly = locked; el.classList.toggle('bg-slate-100', locked); el.classList.toggle('cursor-not-allowed', locked); });
     }
 
     function syncKepalaFromMaster(master, force = true) {
-      const m = master || window.currentSppg || null;
-      const ksEl = document.getElementById('i02_ks_nama');
+      const m = master || window.currentSppg || null, ksEl = document.getElementById('i02_ks_nama');
       if (m && ksEl) {
-        const masterKepala = String(m.Nama_Kepala_SPPG || m.nama_kepala_sppg || '').trim();
-        if (masterKepala && (force || !String(ksEl.value || '').trim())) {
-          ksEl.value = masterKepala;
-        }
+        const masterKepala = String(m.Nama_Kepala_SPPG || '').trim();
+        if (masterKepala && (force || !String(ksEl.value || '').trim())) ksEl.value = masterKepala;
       }
       const locked = !state.isEditing;
-      if (ksEl) {
-        ksEl.disabled = locked;
-        ksEl.readOnly = locked;
-        ksEl.classList.toggle('bg-slate-100', locked);
-        ksEl.classList.toggle('cursor-not-allowed', locked);
-      }
+      if (ksEl) { ksEl.disabled = locked; ksEl.readOnly = locked; ksEl.classList.toggle('bg-slate-100', locked); ksEl.classList.toggle('cursor-not-allowed', locked); }
     }
 
     function syncMasterFieldsToInputForm(master, force = true) {
       if (!master) return;
       window.currentSppg = master;
-      const id = String(master.ID_SPPG || '').trim().toUpperCase();
-      const sel = document.getElementById('inp-sppg-select');
+      const id = String(master.ID_SPPG || '').trim().toUpperCase(), sel = document.getElementById('inp-sppg-select');
       if (sel && String(sel.value || '').trim().toUpperCase() === id) {
-        const pmVal = pickMasterNumber(master, ['Jumlah_PM', 'jumlah_pm', 'Jumlah PM', 'pm']) ?? 0;
-        const ltVal = pickMasterNumber(master, ['Luas_Tanah_m2', 'luas_tanah_m2', 'Luas_Tanah', 'Luas Tanah (m²)']) ?? 0;
-        const lbVal = pickMasterNumber(master, ['Luas_Bangunan_m2', 'luas_bangunan_m2', 'Luas_Bangunan', 'Luas Bangunan (m²)']) ?? 0;
+        const pmVal = pickMasterNumber(master, ['Jumlah_PM']) ?? 0;
+        const ltVal = pickMasterNumber(master, ['Luas_Tanah_m2', 'Luas_Tanah']) ?? 0;
+        const lbVal = pickMasterNumber(master, ['Luas_Bangunan_m2', 'Luas_Bangunan']) ?? 0;
         const strip = document.getElementById('sppg-identity-strip');
         if (strip) {
-          strip.innerHTML = `<div><span class="text-slate-400 block">ID SPPG</span><b>${escapeHtml(master.ID_SPPG || '-')}</b></div><div><span class="text-slate-400 block">Nama Mitra/Yayasan</span><b>${escapeHtml(master.Jenis_SPPG || master.Nama_Mitra_Yayasan || '-')}</b></div><div><span class="text-slate-400 block">Nama Kepala SPPG</span><b id="strip-kepala-val">${escapeHtml(master.Nama_Kepala_SPPG || '-')}</b></div><div><span class="text-slate-400 block">Kontak</span><b>${escapeHtml(master.Kontak || '-')}</b></div><div><span class="text-slate-400 block">Sasaran PM</span><b id="strip-pm-val">${Number(pmVal).toLocaleString('id-ID')} / hari</b></div><div><span class="text-slate-400 block">Luas T / B</span><b>${ltVal} / ${lbVal} m²</b></div>`;
+          strip.innerHTML = `<div><span class="text-slate-400 block">ID SPPG</span><b>${escapeHtml(master.ID_SPPG || '-')}</b></div><div><span class="text-slate-400 block">Nama Mitra/Yayasan</span><b>${escapeHtml(master.Jenis_SPPG || '-')}</b></div><div><span class="text-slate-400 block">Nama Kepala SPPG</span><b id="strip-kepala-val">${escapeHtml(master.Nama_Kepala_SPPG || '-')}</b></div><div><span class="text-slate-400 block">Kontak</span><b>${escapeHtml(master.Kontak || '-')}</b></div><div><span class="text-slate-400 block">Sasaran PM</span><b id="strip-pm-val">${Number(pmVal).toLocaleString('id-ID')} / hari</b></div><div><span class="text-slate-400 block">Luas T / B</span><b>${ltVal} / ${lbVal} m²</b></div>`;
         }
-        syncKepalaFromMaster(master, force);
-        syncPmFromMaster(master, force);
-        syncLuasanFromMaster(master, force);
-        recalcLiveScore();
+        syncKepalaFromMaster(master, force); syncPmFromMaster(master, force); syncLuasanFromMaster(master, force); recalcLiveScore();
       }
     }
 
     function syncGudangControls() {
-      const keringOk = rv('i12_kering') === 'Ya';
-      const basahOk = rv('i12_basah') === 'Ya';
-      const rakEl = document.getElementById('i12_rak');
-      const paletEl = document.getElementById('i12_palet');
-
-      if (rakEl) {
-        rakEl.disabled = !keringOk || !state.isEditing;
-        if (!keringOk) rakEl.value = 'Tidak ada';
-        rakEl.classList.toggle('bg-slate-100', !keringOk);
-      }
-      if (paletEl) {
-        paletEl.disabled = !basahOk || !state.isEditing;
-        if (!basahOk) paletEl.value = 'Tidak ada';
-        paletEl.classList.toggle('bg-slate-100', !basahOk);
-      }
+      const keringOk = rv('i12_kering') === 'Ya', basahOk = rv('i12_basah') === 'Ya';
+      const rakEl = document.getElementById('i12_rak'), paletEl = document.getElementById('i12_palet');
+      if (rakEl) { rakEl.disabled = !keringOk || !state.isEditing; if (!keringOk) rakEl.value = 'Tidak ada'; rakEl.classList.toggle('bg-slate-100', !keringOk); }
+      if (paletEl) { paletEl.disabled = !basahOk || !state.isEditing; if (!basahOk) paletEl.value = 'Tidak ada'; paletEl.classList.toggle('bg-slate-100', !basahOk); }
     }
 
     function recalcLiveScore() {
       syncGudangControls();
-      const stripPmEl = document.getElementById('strip-pm-val');
-      const livePm = pickMasterNumber({ v: iv('i07_pm') }, ['v']);
-      if (stripPmEl && livePm !== null && livePm >= 0) {
-        stripPmEl.textContent = `${livePm.toLocaleString('id-ID')} / hari`;
-      }
-      const stripKepalaEl = document.getElementById('strip-kepala-val');
-      const liveKepala = iv('i02_ks_nama');
-      if (stripKepalaEl && liveKepala) {
-        stripKepalaEl.textContent = liveKepala;
-      }
+      const stripPmEl = document.getElementById('strip-pm-val'), livePm = pickMasterNumber({ v: iv('i07_pm') }, ['v']);
+      if (stripPmEl && livePm !== null && livePm >= 0) stripPmEl.textContent = `${livePm.toLocaleString('id-ID')} / hari`;
+      const stripKepalaEl = document.getElementById('strip-kepala-val'), liveKepala = iv('i02_ks_nama');
+      if (stripKepalaEl && liveKepala) stripKepalaEl.textContent = liveKepala;
       let total = 0;
-      INDICATORS.forEach(ind => {
-        const ev = evaluateIndicator(ind);
-        total += ev.score;
-        const badge = document.getElementById(`badge-${ind.code}`);
-        if (badge) badge.textContent = `Skor: ${ev.score} / ${ind.bobot}%`;
-      });
+      INDICATORS.forEach(ind => { const ev = evaluateIndicator(ind); total += ev.score; const badge = document.getElementById(`badge-${ind.code}`); if (badge) badge.textContent = `Skor: ${ev.score} / ${ind.bobot}%`; });
       const gi = calcGrade(total);
       document.getElementById('live-total-score').textContent = `${total.toFixed(1)}%`;
       document.getElementById('live-grade').textContent = gi.grade;
       document.getElementById('live-status').textContent = gi.label;
     }
 
-    function formatSppgLabel(m) {
-      if (!m) return '';
-      return `${m.ID_SPPG} — ${m.Nama_SPPG} (${m.Kecamatan || '-'})`;
-    }
+    function formatSppgLabel(m) { return m ? `${m.ID_SPPG} — ${m.Nama_SPPG} (${m.Kecamatan || '-'})` : ''; }
 
     function renderSppgDropdownItems(query = '') {
-      const dd = document.getElementById('inp-sppg-dropdown');
-      if (!dd) return;
-      const q = String(query || '').toLowerCase().trim();
-      const curId = String(document.getElementById('inp-sppg-select')?.value || '');
-      const matches = state.master.filter(m => {
-        if (!q) return true;
-        const hay = `${m.ID_SPPG || ''} ${m.Nama_SPPG || ''} ${m.Kecamatan || ''} ${m.Jenis_SPPG || m.Nama_Mitra_Yayasan || ''}`.toLowerCase();
-        return hay.includes(q);
-      });
-      if (!matches.length) {
-        dd.innerHTML = `<div class="px-4 py-3 text-xs text-slate-400">Tidak ada SPPG yang cocok dengan "<b>${escapeHtml(query)}</b>".</div>`;
-        return;
-      }
+      const dd = document.getElementById('inp-sppg-dropdown'); if (!dd) return;
+      const q = String(query || '').toLowerCase().trim(), curId = String(document.getElementById('inp-sppg-select')?.value || '');
+      const matches = state.master.filter(m => !q || `${m.ID_SPPG || ''} ${m.Nama_SPPG || ''} ${m.Kecamatan || ''} ${m.Jenis_SPPG || ''}`.toLowerCase().includes(q));
+      if (!matches.length) { dd.innerHTML = `<div class="px-4 py-3 text-xs text-slate-400">Tidak ada SPPG yang cocok dengan "<b>${escapeHtml(query)}</b>".</div>`; return; }
       dd.innerHTML = matches.map(m => {
         const isSelected = String(m.ID_SPPG) === curId;
-        return `<button type="button" onclick="selectSppgFromDropdown('${escapeHtml(m.ID_SPPG)}')" class="w-full text-left px-3.5 py-2.5 text-xs sm:text-sm hover:bg-blue-50 transition cursor-pointer flex items-center justify-between gap-2 ${isSelected ? 'bg-blue-50/90 text-blue-950 font-semibold' : 'text-slate-700'}">
-          <span class="truncate"><b class="font-mono text-xs ${isSelected ? 'text-blue-900' : 'text-slate-900'}">${escapeHtml(m.ID_SPPG)}</b> — ${escapeHtml(m.Nama_SPPG)} <span class="text-slate-500">(${escapeHtml(m.Kecamatan || '-')})</span></span>
-          ${isSelected ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-900 text-white shrink-0">Dipilih</span>' : ''}
-        </button>`;
+        return `<button type="button" onclick="selectSppgFromDropdown('${escapeHtml(m.ID_SPPG)}')" class="w-full text-left px-3.5 py-2.5 text-xs sm:text-sm hover:bg-blue-50 transition cursor-pointer flex items-center justify-between gap-2 ${isSelected ? 'bg-blue-50/90 text-blue-950 font-semibold' : 'text-slate-700'}"><span class="truncate"><b class="font-mono text-xs">${escapeHtml(m.ID_SPPG)}</b> — ${escapeHtml(m.Nama_SPPG)} <span class="text-slate-500">(${escapeHtml(m.Kecamatan || '-')})</span></span>${isSelected ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-900 text-white shrink-0">Dipilih</span>' : ''}</button>`;
       }).join('');
     }
 
-    function openSppgDropdown() {
-      const dd = document.getElementById('inp-sppg-dropdown');
-      const search = document.getElementById('inp-sppg-search');
-      if (!dd) return;
-      renderSppgDropdownItems('');
-      dd.classList.remove('hidden');
-      if (search) search.select();
-    }
-
+    function openSppgDropdown() { const dd = document.getElementById('inp-sppg-dropdown'), s = document.getElementById('inp-sppg-search'); if (!dd) return; renderSppgDropdownItems(''); dd.classList.remove('hidden'); if (s) s.select(); }
     function closeSppgDropdown(restoreLabel = false) {
-      const dd = document.getElementById('inp-sppg-dropdown');
-      if (dd) dd.classList.add('hidden');
-      if (restoreLabel) {
-        const curId = String(document.getElementById('inp-sppg-select')?.value || '');
-        const m = state.master.find(x => String(x.ID_SPPG) === curId);
-        const search = document.getElementById('inp-sppg-search');
-        if (search) search.value = m ? formatSppgLabel(m) : '';
-      }
+      const dd = document.getElementById('inp-sppg-dropdown'); if (dd) dd.classList.add('hidden');
+      if (restoreLabel) { const curId = String(document.getElementById('inp-sppg-select')?.value || ''); const m = state.master.find(x => String(x.ID_SPPG) === curId); const s = document.getElementById('inp-sppg-search'); if (s) s.value = m ? formatSppgLabel(m) : ''; }
     }
+    function toggleSppgDropdown() { const dd = document.getElementById('inp-sppg-dropdown'); if (!dd) return; dd.classList.contains('hidden') ? openSppgDropdown() : closeSppgDropdown(true); }
+    function filterSppgDropdown() { const dd = document.getElementById('inp-sppg-dropdown'), s = document.getElementById('inp-sppg-search'); if (!dd || !s) return; renderSppgDropdownItems(s.value); dd.classList.remove('hidden'); }
+    function clearSppgSearch() { const s = document.getElementById('inp-sppg-search'); if (s) { s.value = ''; s.focus(); } renderSppgDropdownItems(''); const dd = document.getElementById('inp-sppg-dropdown'); if (dd) dd.classList.remove('hidden'); }
+    function selectSppgFromDropdown(id) { const sel = document.getElementById('inp-sppg-select'), s = document.getElementById('inp-sppg-search'), m = state.master.find(x => String(x.ID_SPPG) === String(id)); if (sel) sel.value = id; if (s) s.value = m ? formatSppgLabel(m) : ''; closeSppgDropdown(false); onSelectSppgForInput(); }
 
-    function toggleSppgDropdown() {
-      const dd = document.getElementById('inp-sppg-dropdown');
-      if (!dd) return;
-      if (dd.classList.contains('hidden')) openSppgDropdown();
-      else closeSppgDropdown(true);
-    }
-
-    function filterSppgDropdown() {
-      const dd = document.getElementById('inp-sppg-dropdown');
-      const search = document.getElementById('inp-sppg-search');
-      if (!dd || !search) return;
-      renderSppgDropdownItems(search.value);
-      dd.classList.remove('hidden');
-    }
-
-    function clearSppgSearch() {
-      const search = document.getElementById('inp-sppg-search');
-      if (search) {
-        search.value = '';
-        search.focus();
-      }
-      renderSppgDropdownItems('');
-      const dd = document.getElementById('inp-sppg-dropdown');
-      if (dd) dd.classList.remove('hidden');
-    }
-
-    function selectSppgFromDropdown(id) {
-      const sel = document.getElementById('inp-sppg-select');
-      const search = document.getElementById('inp-sppg-search');
-      const m = state.master.find(x => String(x.ID_SPPG) === String(id));
-      if (sel) sel.value = id;
-      if (search) search.value = m ? formatSppgLabel(m) : '';
-      closeSppgDropdown(false);
-      onSelectSppgForInput();
-    }
-
-    document.addEventListener('click', (ev) => {
-      const wrap = document.getElementById('sppg-combobox-wrap');
-      if (wrap && !wrap.contains(ev.target)) {
-        closeSppgDropdown(true);
-      }
-    });
+    document.addEventListener('click', (ev) => { const wrap = document.getElementById('sppg-combobox-wrap'); if (wrap && !wrap.contains(ev.target)) closeSppgDropdown(true); });
 
     function populateInputSppgDropdown(selectedId = '') {
-      const sel = document.getElementById('inp-sppg-select');
-      const search = document.getElementById('inp-sppg-search');
-      const cur = selectedId || sel.value;
-      if (cur && state.master.some(m => String(m.ID_SPPG) === String(cur))) {
-        sel.value = cur;
-      } else if (state.master.length && !cur) {
-        sel.value = state.master[0].ID_SPPG;
-      } else if (!state.master.length) {
-        sel.value = '';
-      }
+      const sel = document.getElementById('inp-sppg-select'), s = document.getElementById('inp-sppg-search'), cur = selectedId || sel.value;
+      if (cur && state.master.some(m => String(m.ID_SPPG) === String(cur))) sel.value = cur;
+      else if (state.master.length && !cur) sel.value = state.master[0].ID_SPPG;
+      else if (!state.master.length) sel.value = '';
       const m = state.master.find(x => String(x.ID_SPPG) === String(sel.value));
-      if (search) search.value = m ? formatSppgLabel(m) : '';
-      renderSppgDropdownItems('');
-      onSelectSppgForInput();
+      if (s) s.value = m ? formatSppgLabel(m) : '';
+      renderSppgDropdownItems(''); onSelectSppgForInput();
     }
     function openSppgInInput(id) { switchMenu('input'); populateInputSppgDropdown(id); }
 
     function onSelectSppgForInput() {
-      const id = document.getElementById('inp-sppg-select').value;
-      const master = state.master.find(m => String(m.ID_SPPG) === String(id));
+      const id = document.getElementById('inp-sppg-select').value, master = state.master.find(m => String(m.ID_SPPG) === String(id));
       window.currentSppg = master || null;
       const strip = document.getElementById('sppg-identity-strip');
       if (!master) { strip.innerHTML = `<div class="col-span-6 text-slate-400">Pilih SPPG untuk melihat identitas master.</div>`; renderHistoryTable([]); setFormEditMode(true, true); return; }
-      const pmVal = pickMasterNumber(master, ['Jumlah_PM', 'jumlah_pm', 'Jumlah PM', 'pm']) ?? 0;
-      const ltVal = pickMasterNumber(master, ['Luas_Tanah_m2', 'luas_tanah_m2', 'Luas_Tanah', 'Luas Tanah (m²)']) ?? 0;
-      const lbVal = pickMasterNumber(master, ['Luas_Bangunan_m2', 'luas_bangunan_m2', 'Luas_Bangunan', 'Luas Bangunan (m²)']) ?? 0;
-      strip.innerHTML = `<div><span class="text-slate-400 block">ID SPPG</span><b>${escapeHtml(master.ID_SPPG || '-')}</b></div><div><span class="text-slate-400 block">Nama Mitra/Yayasan</span><b>${escapeHtml(master.Jenis_SPPG || master.Nama_Mitra_Yayasan || '-')}</b></div><div><span class="text-slate-400 block">Nama Kepala SPPG</span><b id="strip-kepala-val">${escapeHtml(master.Nama_Kepala_SPPG || '-')}</b></div><div><span class="text-slate-400 block">Kontak</span><b>${escapeHtml(master.Kontak || '-')}</b></div><div><span class="text-slate-400 block">Sasaran PM</span><b id="strip-pm-val">${Number(pmVal).toLocaleString('id-ID')} / hari</b></div><div><span class="text-slate-400 block">Luas T / B</span><b>${ltVal} / ${lbVal} m²</b></div>`;
-      const recs = state.assessments.filter(r => String(r.ID_SPPG) === String(id)).sort((a,b) => Number(b.Versi||1) - Number(a.Versi||1));
+      const pmVal = pickMasterNumber(master, ['Jumlah_PM']) ?? 0, ltVal = pickMasterNumber(master, ['Luas_Tanah_m2', 'Luas_Tanah']) ?? 0, lbVal = pickMasterNumber(master, ['Luas_Bangunan_m2', 'Luas_Bangunan']) ?? 0;
+      strip.innerHTML = `<div><span class="text-slate-400 block">ID SPPG</span><b>${escapeHtml(master.ID_SPPG || '-')}</b></div><div><span class="text-slate-400 block">Nama Mitra/Yayasan</span><b>${escapeHtml(master.Jenis_SPPG || '-')}</b></div><div><span class="text-slate-400 block">Nama Kepala SPPG</span><b id="strip-kepala-val">${escapeHtml(master.Nama_Kepala_SPPG || '-')}</b></div><div><span class="text-slate-400 block">Kontak</span><b>${escapeHtml(master.Kontak || '-')}</b></div><div><span class="text-slate-400 block">Sasaran PM</span><b id="strip-pm-val">${Number(pmVal).toLocaleString('id-ID')} / hari</b></div><div><span class="text-slate-400 block">Luas T / B</span><b>${ltVal} / ${lbVal} m²</b></div>`;
+      const recs = state.assessments.filter(r => String(r.ID_SPPG).toUpperCase() === String(id).toUpperCase()).sort((a,b) => getRecordVersion(b) - getRecordVersion(a));
       renderHistoryTable(recs);
       if (recs.length) { fillFormFromRecord(recs[0]); syncKepalaFromMaster(master, false); syncPmFromMaster(master, false); syncLuasanFromMaster(master, false); setFormEditMode(false, false); }
       else { resetAssessmentForm(); syncKepalaFromMaster(master, true); syncPmFromMaster(master, true); syncLuasanFromMaster(master, true); setFormEditMode(true, true); }
@@ -1197,18 +1017,82 @@
       setR('i08_ipal','Tidak'); setR('i08_gt','Tidak'); setR('i09_ada','Tidak');
       setR('i10_waktu','Tidak'); setR('i10_larangan','Tidak'); setR('i11_jenis','BGN');
       setR('i12_kering','Tidak'); setR('i12_basah','Tidak'); setR('i14_ok','Tidak'); setR('i14_tipe','IP Cam');
-      syncKepalaFromMaster(window.currentSppg, true);
-      syncPmFromMaster(window.currentSppg, true);
-      syncLuasanFromMaster(window.currentSppg, true);
-      recalcLiveScore();
+      syncKepalaFromMaster(window.currentSppg, true); syncPmFromMaster(window.currentSppg, true); syncLuasanFromMaster(window.currentSppg, true); recalcLiveScore();
+    }
+
+    function restoreSubformFromRecord(rec) {
+      if (!rec) return;
+      const getVal = (code) => String(rec[`Ind_${code}_Data`] ?? rec[`Ind_${code}_Nilai`] ?? '');
+      const getLink = (code) => String(rec[`Ind_${code}_Link`] ?? rec[`Ind_${code}_Bukti`] ?? '');
+
+      const v01 = getVal('01_Legalitas');
+      const m01 = v01.match(/SLHS:([^,]+),\s*Halal:([^,]+),\s*PBG:([^,]+),\s*SLF:([^,]+)/i);
+      if (m01) { setR('i01_slhs', m01[1].trim()); setR('i01_halal', m01[2].trim()); setR('i01_pbg', m01[3].trim()); setR('i01_slf', m01[4].trim()); }
+
+      const v04 = getVal('04_Air_Minum');
+      document.querySelectorAll('input[name="i04_jenis"]').forEach(cb => { cb.checked = new RegExp(`\\b${cb.value}\\b`, 'i').test(v04); });
+      setV('i04_foto', getLink('04_Air_Minum'));
+
+      const v05 = getVal('05_Air_Masak');
+      document.querySelectorAll('input[name="i05_jenis"]').forEach(cb => { cb.checked = new RegExp(`\\b${cb.value}\\b`, 'i').test(v05); });
+      setV('i05_foto', getLink('05_Air_Masak'));
+
+      setV('i06_foto', getLink('06_Rantai_Dingin'));
+      setV('i07_foto', getLink('07_Kompor'));
+      setV('i08_foto_w', getLink('08_Sanitasi'));
+
+      const v09 = getVal('09_APAR');
+      setR('i09_ada', /APAR:\s*Ada/i.test(v09) ? 'Ya' : 'Tidak');
+      const m09 = v09.match(/(\d{4}-\d{2}-\d{2})/);
+      if (m09) setV('i09_exp', m09[1]);
+      setV('i09_foto', getLink('09_APAR'));
+
+      const v10 = getVal('10_Label_Ompreng');
+      const m10w = v10.match(/Waktu:([^,]+)/i), m10l = v10.match(/Larangan:([^,]+)/i);
+      if (m10w) setR('i10_waktu', m10w[1].trim());
+      if (m10l) setR('i10_larangan', m10l[1].trim());
+      setV('i10_foto', getLink('10_Label_Ompreng'));
+
+      const v11 = getVal('11_Luasan_SPPG');
+      const m11j = v11.match(/^([^\s(]+)/), m11s = v11.match(/\(([^)]+)\)/);
+      if (m11j) setR('i11_jenis', m11j[1].trim());
+      if (m11s) setV('i11_sesuai', m11s[1].trim());
+      setV('i11_foto1', getLink('11_Luasan_SPPG'));
+
+      const v12 = getVal('12_Gudang');
+      setR('i12_kering', /Kering:Ya/i.test(v12) ? 'Ya' : 'Tidak');
+      setR('i12_basah', /Basah:Ya/i.test(v12) ? 'Ya' : 'Tidak');
+      const m12r = v12.match(/Rak:([^,/)]+)/i), m12p = v12.match(/Palet:([^,/)]+)/i);
+      if (m12r && !/Tidak aktif/i.test(m12r[1])) setV('i12_rak', m12r[1].trim());
+      if (m12p && !/Tidak aktif/i.test(m12p[1])) setV('i12_palet', m12p[1].trim());
+      setV('i12_foto', getLink('12_Gudang'));
+
+      const v13 = getVal('13_Video_Alur').replace(/\s*\([^)]*%\)\s*$/, '').trim();
+      if (v13 && v13 !== '-') setV('i13_kondisi', v13);
+      setV('i13_video', getLink('13_Video_Alur'));
+
+      const v14 = getVal('14_CCTV');
+      const m14t = v14.match(/^(DVR|IP Cam)\b/i), m14j = v14.match(/(\d+)\s*u\b/i), m14dl = v14.match(/DL:([\d.]+)/i), m14ul = v14.match(/UL:([\d.]+)/i), m14isp = v14.match(/ISP:(.+)$/i);
+      if (m14t) setR('i14_tipe', m14t[1]);
+      if (m14j) setV('i14_jml', m14j[1]);
+      if (m14dl) setV('i14_dl', m14dl[1]);
+      if (m14ul) setV('i14_ul', m14ul[1]);
+      if (m14isp) setV('i14_isp', m14isp[1].trim());
+      setV('i14_ss', getLink('14_CCTV'));
     }
 
     function fillFormFromRecord(rec) {
       state.activeRecord = rec;
-      setV('inp-tanggal', String(rec.Tanggal_Penilaian||'').slice(0,10) || new Date().toISOString().slice(0,10));
-      setV('inp-verifikator', rec.Nama_Verifikator||''); setV('inp-instansi', rec.Instansi_Verifikator||'');
-      setV('inp-alasan', rec.Alasan_Revisi||''); setV('inp-catatan', rec.Catatan_Rekomendasi||'');
-      INDICATORS.forEach(ind => { setV(`val-${ind.code}`, rec[`Ind_${ind.code}_Nilai`]||''); setV(`link-${ind.code}`, rec[`Ind_${ind.code}_Bukti`]||''); });
+      setV('inp-tanggal', getRecordDate(rec) || new Date().toISOString().slice(0,10));
+      setV('inp-verifikator', rec.Nama_Petugas ?? rec.Nama_Verifikator ?? '');
+      setV('inp-instansi', rec.Nama_Penandatangan ?? rec.Instansi_Verifikator ?? '');
+      setV('inp-alasan', rec.Catatan_Revisi ?? rec.Alasan_Revisi ?? '');
+      setV('inp-catatan', rec.Catatan_Revisi ?? rec.Catatan_Rekomendasi ?? '');
+      INDICATORS.forEach(ind => {
+        setV(`val-${ind.code}`, rec[`Ind_${ind.code}_Data`] ?? rec[`Ind_${ind.code}_Nilai`] ?? '');
+        setV(`link-${ind.code}`, rec[`Ind_${ind.code}_Link`] ?? rec[`Ind_${ind.code}_Bukti`] ?? '');
+      });
+      restoreSubformFromRecord(rec);
       syncKepalaFromMaster(window.currentSppg, false);
       syncPmFromMaster(window.currentSppg, false);
       syncLuasanFromMaster(window.currentSppg, false);
@@ -1218,15 +1102,13 @@
     function setFormEditMode(editable, isNew) {
       const canEdit = isNew ? true : Boolean(editable);
       state.isEditing = canEdit;
+      const ver = getRecordVersion(state.activeRecord);
       const badge = document.getElementById('form-mode-badge'), btnEdit = document.getElementById('btn-edit-record'), btnSave = document.getElementById('btn-save-record');
       if (isNew) { badge.textContent='Mode Input Baru'; badge.className='px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800'; btnEdit.classList.add('hidden'); btnSave.classList.remove('hidden'); }
-      else if (canEdit) { const nv=(Number(state.activeRecord?.Versi||1))+1; badge.textContent=`Mode Edit (Versi ${nv})`; badge.className='px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-900'; btnEdit.classList.add('hidden'); btnSave.classList.remove('hidden'); }
-      else { badge.textContent=`Mode Baca (Versi ${state.activeRecord?.Versi||1})`; badge.className='px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-100 text-blue-900'; btnEdit.classList.remove('hidden'); btnSave.classList.add('hidden'); }
+      else if (canEdit) { badge.textContent=`Mode Edit (Versi ${ver + 1})`; badge.className='px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-900'; btnEdit.classList.add('hidden'); btnSave.classList.remove('hidden'); }
+      else { badge.textContent=`Mode Baca (Versi ${ver})`; badge.className='px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-100 text-blue-900'; btnEdit.classList.remove('hidden'); btnSave.classList.add('hidden'); }
       document.querySelectorAll('.ind-field, #inp-tanggal, #inp-verifikator, #inp-instansi, #inp-alasan, #inp-catatan').forEach(el => { el.disabled = !canEdit; el.classList.toggle('bg-slate-50', !canEdit); });
-      syncKepalaFromMaster(window.currentSppg, false);
-      syncPmFromMaster(window.currentSppg, false);
-      syncLuasanFromMaster(window.currentSppg, false);
-      syncGudangControls();
+      syncKepalaFromMaster(window.currentSppg, false); syncPmFromMaster(window.currentSppg, false); syncLuasanFromMaster(window.currentSppg, false); syncGudangControls();
     }
     function enableEditMode() { if (!state.activeRecord) return; setV('inp-alasan',''); setFormEditMode(true,false); document.getElementById('inp-alasan').focus(); }
 
@@ -1234,105 +1116,73 @@
       document.getElementById('history-count').textContent = `${records.length} versi`;
       const tbody = document.getElementById('history-table-body');
       if (!records.length) { tbody.innerHTML = `<tr><td colspan="7" class="py-5 text-center text-slate-400">Belum ada riwayat penilaian.</td></tr>`; return; }
-      tbody.innerHTML = records.map(r => { const g=calcGrade(r.Total_Skor); return `<tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-bold">v${escapeHtml(r.Versi||1)}</td><td class="py-2.5 px-3">${escapeHtml(String(r.Tanggal_Penilaian||'').slice(0,10))}</td><td class="py-2.5 px-3">${escapeHtml(r.Nama_Verifikator||'-')}</td><td class="py-2.5 px-3 text-right font-bold">${Number(r.Total_Skor||0).toFixed(1)}%</td><td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${g.badge}">${g.grade}</span></td><td class="py-2.5 px-3">${escapeHtml(r.Alasan_Revisi||'-')}</td><td class="py-2.5 px-3 text-right"><button onclick='loadHistoryVersion(${JSON.stringify(r.ID_Penilaian||'')}, ${Number(r.Versi||1)})' class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold cursor-pointer">Lihat</button></td></tr>`; }).join('');
+      tbody.innerHTML = records.map(r => { const g=calcGrade(r.Total_Skor), ver = getRecordVersion(r), rid = getRecordId(r); return `<tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-bold">v${escapeHtml(ver)}</td><td class="py-2.5 px-3">${escapeHtml(getRecordDate(r))}</td><td class="py-2.5 px-3">${escapeHtml(getRecordVerifier(r))}</td><td class="py-2.5 px-3 text-right font-bold">${Number(r.Total_Skor||0).toFixed(1)}%</td><td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${g.badge}">${g.grade}</span></td><td class="py-2.5 px-3">${escapeHtml(getRecordReason(r))}</td><td class="py-2.5 px-3 text-right"><button onclick='loadHistoryVersion(${JSON.stringify(rid)}, ${ver})' class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold cursor-pointer">Lihat</button></td></tr>`; }).join('');
     }
     function loadHistoryVersion(idPen, ver) {
       const idS = document.getElementById('inp-sppg-select').value;
-      const rec = state.assessments.find(r => String(r.ID_SPPG)===String(idS) && (idPen?String(r.ID_Penilaian)===String(idPen):Number(r.Versi)===Number(ver)));
-      if (!rec) return; fillFormFromRecord(rec); setFormEditMode(false,false); showToast(`Menampilkan Versi ${rec.Versi}.`, 'info');
+      const rec = state.assessments.find(r => String(r.ID_SPPG).toUpperCase()===String(idS).toUpperCase() && (idPen?getRecordId(r)===String(idPen):getRecordVersion(r)===Number(ver)));
+      if (!rec) return; fillFormFromRecord(rec); setFormEditMode(false,false); showToast(`Menampilkan Versi ${getRecordVersion(rec)}.`, 'info');
     }
 
     async function saveAssessment() {
-      const idS = document.getElementById('inp-sppg-select').value;
-      const master = state.master.find((m) => String(m.ID_SPPG) === String(idS));
+      const idS = document.getElementById('inp-sppg-select').value, master = state.master.find(m => String(m.ID_SPPG) === String(idS));
       if (!master) return showToast('Pilih SPPG terlebih dahulu.', 'warn');
-      const ver = iv('inp-verifikator');
-      const tgl = iv('inp-tanggal');
+      const ver = iv('inp-verifikator'), tgl = iv('inp-tanggal');
       if (!ver || !tgl) return showToast('Tanggal penilaian dan verifikator wajib diisi.', 'warn');
 
-      const existing = state.assessments.filter((r) => String(r.ID_SPPG) === String(idS));
-      const nextVer = existing.length ? Math.max(...existing.map((r) => Number(r.Versi || 1))) + 1 : 1;
+      const existing = state.assessments.filter(r => String(r.ID_SPPG).toUpperCase() === String(idS).toUpperCase());
+      const nextVer = existing.length ? Math.max(...existing.map(r => getRecordVersion(r))) + 1 : 1;
       const alasan = iv('inp-alasan');
       if (nextVer > 1 && !alasan) return showToast('Isi alasan revisi sebelum menyimpan.', 'warn');
 
-      const cleanId = String(master.ID_SPPG || master.id_sppg || idS || '')
-        .replace(/[^A-Za-z0-9]/g, '')
-        .toUpperCase()
-        .trim();
-      let total = 0;
+      const cleanId = String(master.ID_SPPG || idS || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().trim();
+      let total = 0, skorPangan = 0, skorSdm = 0, skorLahan = 0;
       const record = {
         ID_SPPG: cleanId,
-        id_sppg: cleanId,
-        Nama_SPPG: master.Nama_SPPG || master.nama_sppg || '',
-        Versi: nextVer,
-        Tanggal_Penilaian: tgl,
-        Nama_Verifikator: ver,
-        Instansi_Verifikator: iv('inp-instansi'),
-        Alasan_Revisi: alasan || (nextVer === 1 ? 'Input awal (Versi 1)' : 'Revisi data'),
-        Catatan_Rekomendasi: iv('inp-catatan')
+        Nama_SPPG: master.Nama_SPPG || '',
+        Kab_Kota: master.Kab_Kota || '',
+        Kecamatan: master.Kecamatan || '',
+        Jenis_SPPG: master.Jenis_SPPG || '',
+        Jumlah_PM: pickMasterNumber({ v: iv('i07_pm') }, ['v']) ?? (master.Jumlah_PM || 0),
+        Tanggal_Inspeksi: tgl,
+        Nama_Petugas: ver,
+        Nama_Penandatangan: iv('inp-instansi'),
+        Versi_Revisi: nextVer,
+        Catatan_Revisi: alasan || (nextVer === 1 ? 'Penilaian awal' : `Revisi ke-${nextVer}`)
       };
-      INDICATORS.forEach((ind) => {
+      INDICATORS.forEach(ind => {
         const ev = evaluateIndicator(ind);
         total += ev.score;
+        if (ind.group === 'pangan') skorPangan += ev.score;
+        else if (ind.group === 'sdm') skorSdm += ev.score;
+        else skorLahan += ev.score;
         record[`Ind_${ind.code}_Skor`] = ev.score;
-        record[`Ind_${ind.code}_Nilai`] = iv(`val-${ind.code}`) || ev.summary;
-        record[`Ind_${ind.code}_Bukti`] = ev.bukti;
+        record[`Ind_${ind.code}_Data`] = iv(`val-${ind.code}`) || ev.summary;
+        record[`Ind_${ind.code}_Link`] = ev.bukti;
       });
       const gi = calcGrade(total);
       record.Total_Skor = Number(total.toFixed(2));
+      record.Skor_Keamanan_Pangan = Number(skorPangan.toFixed(2));
+      record.Skor_Legalitas_SDM = Number(skorSdm.toFixed(2));
+      record.Skor_Lahan_K3 = Number(skorLahan.toFixed(2));
       record.Grade = gi.grade;
       record.Rekomendasi = gi.label;
-      record.Status_Kelayakan = gi.label;
+      record.Alasan_Singkat = iv('inp-catatan');
 
       try {
-        await apiPost({
-          action: 'savePenilaian',
-          mode: nextVer === 1 ? 'create' : 'revise',
-          id_sppg: cleanId,
-          record
-        });
-
-        const kepalaInput = iv('i02_ks_nama');
-        const kepalaSync = kepalaInput || String(master.Nama_Kepala_SPPG || '').trim();
-        const pmInput = pickMasterNumber({ v: iv('i07_pm') }, ['v']);
-        const pmSync = pmInput !== null ? pmInput : (pickMasterNumber(master, ['Jumlah_PM', 'jumlah_pm', 'Jumlah PM', 'pm']) ?? 0);
-        const ltInput = pickMasterNumber({ v: iv('i11_lt') }, ['v']);
-        const lbInput = pickMasterNumber({ v: iv('i11_lb') }, ['v']);
-        const ltSync = ltInput !== null ? ltInput : (pickMasterNumber(master, ['Luas_Tanah_m2', 'Luas_Tanah']) ?? 0);
-        const lbSync = lbInput !== null ? lbInput : (pickMasterNumber(master, ['Luas_Bangunan_m2', 'Luas_Bangunan']) ?? 0);
-
+        await apiPost({ action: 'savePenilaian', mode: nextVer === 1 ? 'create' : 'revise', id_sppg: cleanId, record });
+        const kepalaSync = iv('i02_ks_nama') || String(master.Nama_Kepala_SPPG || '').trim();
+        const pmSync = pickMasterNumber({ v: iv('i07_pm') }, ['v']) ?? (master.Jumlah_PM || 0);
+        const ltSync = pickMasterNumber({ v: iv('i11_lt') }, ['v']) ?? (master.Luas_Tanah_m2 ?? master.Luas_Tanah ?? 0);
+        const lbSync = pickMasterNumber({ v: iv('i11_lb') }, ['v']) ?? (master.Luas_Bangunan_m2 ?? master.Luas_Bangunan ?? 0);
         let syncedMaster = true;
         try {
-          await apiPost({
-            action: 'upsertMasterSppg',
-            source: 'assessment_sync',
-            items: [{
-              ...master,
-              ID_SPPG: cleanId,
-              Nama_Kepala_SPPG: kepalaSync,
-              Jumlah_PM: pmSync,
-              Luas_Tanah: ltSync,
-              Luas_Bangunan: lbSync,
-              Luas_Tanah_m2: ltSync,
-              Luas_Bangunan_m2: lbSync
-            }]
-          });
-        } catch (syncErr) {
-          syncedMaster = false;
-          console.warn('Sinkronisasi balik Master SPPG gagal:', syncErr);
-        }
-
-        showToast(
-          syncedMaster
-            ? `Tersimpan Versi ${nextVer} (${record.Total_Skor}%, Grade ${record.Grade}) & tersinkron ke Master SPPG.`
-            : `Tersimpan Versi ${nextVer} (${record.Total_Skor}%, Grade ${record.Grade}), namun sync Master SPPG gagal.`,
-          syncedMaster ? 'success' : 'warn'
-        );
+          await apiPost({ action: 'upsertMasterSppg', source: 'assessment_sync', items: [{ ...master, ID_SPPG: cleanId, Nama_Kepala_SPPG: kepalaSync, Jumlah_PM: pmSync, Luas_Tanah: ltSync, Luas_Bangunan: lbSync, Luas_Tanah_m2: ltSync, Luas_Bangunan_m2: lbSync }] });
+        } catch (syncErr) { syncedMaster = false; }
+        showToast(syncedMaster ? `Tersimpan Versi ${nextVer} (${record.Total_Skor}%, Grade ${record.Grade}) & tersinkron ke Master SPPG.` : `Tersimpan Versi ${nextVer} (${record.Total_Skor}%, Grade ${record.Grade}), namun sync Master SPPG gagal.`, syncedMaster ? 'success' : 'warn');
         await syncAllData();
         openSppgInInput(master.ID_SPPG);
-      } catch (e) {
-        showToast(`Gagal menyimpan: ${e.message}`, 'error');
-      }
+      } catch (e) { showToast(`Gagal menyimpan: ${e.message}`, 'error'); }
     }
 
     function printBgnForm() {
@@ -1347,21 +1197,13 @@
         return `<tr class="${rowBg}"><td class="border border-slate-400 px-2 py-1.5 text-center font-semibold text-blue-950">${ind.no}</td><td class="border border-slate-400 px-2 py-1.5 font-medium text-slate-900">${escapeHtml(ind.name)}</td><td class="border border-slate-400 px-2 py-1.5 text-xs text-slate-700">${escapeHtml(iv(`val-${ind.code}`)||ev.summary)}</td><td class="border border-slate-400 px-2 py-1.5 text-right font-bold"><span class="inline-block px-1.5 py-0.5 rounded ${scoreBadge}">${ev.score} / ${ind.bobot}%</span></td><td class="border border-slate-400 px-2 py-1.5 text-xs break-all text-slate-700">${escapeHtml(ev.bukti||'-')}</td></tr>`;
       }).join('');
       const gi = calcGrade(total);
-      const gradeBanner = gi.grade === 'A'
-        ? 'bg-emerald-50 border-emerald-700 text-emerald-950'
-        : gi.grade === 'B'
-          ? 'bg-amber-50 border-amber-600 text-amber-950'
-          : 'bg-rose-50 border-rose-700 text-rose-950';
-      const namaSppg = master.Nama_SPPG || master.nama_sppg || '-';
-      const kepalaSppg = iv('i02_ks_nama') || master.Nama_Kepala_SPPG || master.nama_kepala_sppg || '-';
-      const alamatSppg = master.Alamat_Lengkap || master.alamat_lengkap || master.Alamat || '-';
-      const verifikator = iv('inp-verifikator') || state.activeRecord?.Nama_Verifikator || '-';
-      const instansi = iv('inp-instansi') || state.activeRecord?.Instansi_Verifikator || '';
-      const tglPenilaian = iv('inp-tanggal') || String(state.activeRecord?.Tanggal_Penilaian || '').slice(0, 10) || '-';
+      const gradeBanner = gi.grade === 'A' ? 'bg-emerald-50 border-emerald-700 text-emerald-950' : gi.grade === 'B' ? 'bg-amber-50 border-amber-600 text-amber-950' : 'bg-rose-50 border-rose-700 text-rose-950';
+      const namaSppg = master.Nama_SPPG || '-', kepalaSppg = iv('i02_ks_nama') || master.Nama_Kepala_SPPG || '-', alamatSppg = master.Alamat_Lengkap || master.Alamat || '-';
+      const verifikator = iv('inp-verifikator') || getRecordVerifier(state.activeRecord), instansi = iv('inp-instansi') || (state.activeRecord?.Nama_Penandatangan ?? ''), tglPenilaian = iv('inp-tanggal') || getRecordDate(state.activeRecord) || '-';
       document.getElementById('print-bgn-area').innerHTML = `
         <div class="border-b-2 border-slate-900 pb-3 flex items-center justify-between gap-4">
           <div class="flex items-center gap-3"><img src="logo-purwakarta.png" alt="Logo" class="w-12 h-12 object-contain" /><div><div class="text-xs font-bold uppercase text-slate-700">Pemda Kabupaten Purwakarta • Satgas Percepatan MBG</div><h2 class="text-lg font-extrabold text-slate-950">HASIL PENILAIAN KELAYAKAN OPERASIONAL SPPG</h2></div></div>
-          <div class="text-right text-xs text-slate-800"><div><b>Versi:</b> v${escapeHtml(state.activeRecord?.Versi||1)}</div><div><b>Tanggal Penilaian:</b> ${escapeHtml(tglPenilaian)}</div></div>
+          <div class="text-right text-xs text-slate-800"><div><b>Versi:</b> v${escapeHtml(getRecordVersion(state.activeRecord))}</div><div><b>Tanggal Penilaian:</b> ${escapeHtml(tglPenilaian)}</div></div>
         </div>
         <div class="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs border border-blue-900/40 p-3 bg-blue-50/70">
           <div><span class="text-blue-900 font-semibold">Nama SPPG:</span> <b class="text-slate-900">${escapeHtml(namaSppg)}</b> <span class="text-slate-600">(${escapeHtml(master.ID_SPPG || '-')})</span></div>
@@ -1384,7 +1226,7 @@
 
     function renderReport() {
       const gf = document.getElementById('rep-filter-grade').value, latestMap = getLatestAssessmentsMap();
-      const items = state.master.map(m=>({master:m, latest:latestMap.get(String(m.ID_SPPG||''))})).filter(x=>x.latest && (!gf||x.latest.Grade===gf));
+      const items = state.master.map(m=>({master:m, latest:latestMap.get(String(m.ID_SPPG||'').toUpperCase())})).filter(x=>x.latest && (!gf||x.latest.Grade===gf));
       const tindak = items.filter(x=>x.latest.Grade!=='A').length;
       document.getElementById('print-report-area').innerHTML = `
         <div class="flex items-center justify-between border-b-2 border-slate-900 pb-3">
@@ -1396,7 +1238,7 @@
 
     function exportReportCsv() {
       const latestMap = getLatestAssessmentsMap();
-      const rows = state.master.map(m=>({m,r:latestMap.get(String(m.ID_SPPG||''))})).filter(x=>x.r).map(({m,r})=>{const gi=calcGrade(r.Total_Skor);return{ ID_SPPG:m.ID_SPPG, Nama_SPPG:m.Nama_SPPG, Jenis_SPPG:m.Jenis_SPPG, Kecamatan:m.Kecamatan, Jumlah_PM:m.Jumlah_PM, Versi:r.Versi, Total_Skor:r.Total_Skor, Grade:r.Grade, Status:gi.label };});
+      const rows = state.master.map(m=>({m,r:latestMap.get(String(m.ID_SPPG||'').toUpperCase())})).filter(x=>x.r).map(({m,r})=>{const gi=calcGrade(r.Total_Skor);return{ ID_SPPG:m.ID_SPPG, Nama_SPPG:m.Nama_SPPG, Jenis_SPPG:m.Jenis_SPPG, Kecamatan:m.Kecamatan, Jumlah_PM:m.Jumlah_PM, Versi:getRecordVersion(r), Total_Skor:r.Total_Skor, Grade:r.Grade, Status:gi.label };});
       const ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Rekap_SPPG'); XLSX.writeFile(wb, 'Rekap_Kelayakan_SPPG.xlsx');
     }
 
